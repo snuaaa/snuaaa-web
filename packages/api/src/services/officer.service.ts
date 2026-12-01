@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import {
   AuthorizationError,
   BadRequestError,
@@ -6,6 +7,7 @@ import {
 } from '../errors';
 import { withTransaction } from '../db/transaction';
 import type { Executor } from '../db/client';
+import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as officers from '../repositories/officer.repository';
 import * as users from '../repositories/user.repository';
 import type { Actor } from './types';
@@ -109,7 +111,7 @@ export async function saveOfficers(
  * 회기 넘기기: ends the newest 기수 and starts the next one with the given
  * member as 회장. 임원진 (토성, 6) become 천왕성 (7), 현 회장 (5) becomes
  * 전 회장 (4), and the new 회장 becomes 현 회장 (5), unless they are
- * 운영진, whose grade stays. The new
+ * 운영진, whose grade stays. The grade log gets the changes as one batch. The new
  * 기수 starts with no other roles; its 회장 fills them in. 운영진 or the
  * current 회장 may do it.
  */
@@ -141,22 +143,59 @@ export async function handOver(actor: Actor, presidentUuid: string) {
     const name = president.username?.trim();
     if (!name) throw new BadRequestError('The member has no name');
 
-    await users.changeGradeOfAll(
+    // 회기 넘기기 is one batch in the grade log.
+    const batch = {
+      changed_by: member.user_id,
+      reason: 'handover' as const,
+      batch_id: randomUUID(),
+    };
+    const promoted = (president.grade ?? Infinity) > OFFICER_MANAGER_GRADE;
+    // The new 회장 gets one row, from their grade before to 현 회장.
+    const logAll = (ids: number[], from: number, to: number) =>
+      gradeLogs.insertMany(
+        ids
+          .filter((id) => !(promoted && id === president.user_id))
+          .map((user_id) => ({ user_id, from_grade: from, to_grade: to })),
+        batch,
+        transaction,
+      );
+    await logAll(
+      await users.changeGradeOfAll(
+        OFFICER_GRADE,
+        MEMBER_GRADE_AFTER_TERM,
+        transaction,
+      ),
       OFFICER_GRADE,
       MEMBER_GRADE_AFTER_TERM,
-      transaction,
     );
-    await users.changeGradeOfAll(
+    await logAll(
+      await users.changeGradeOfAll(
+        PRESIDENT_GRADE,
+        FORMER_PRESIDENT_GRADE,
+        transaction,
+      ),
       PRESIDENT_GRADE,
       FORMER_PRESIDENT_GRADE,
-      transaction,
     );
-    if ((president.grade ?? Infinity) > OFFICER_MANAGER_GRADE) {
+    if (promoted) {
       await users.updateProfile(
         president.user_id,
         { grade: PRESIDENT_GRADE },
         transaction,
       );
+      if (president.grade !== PRESIDENT_GRADE) {
+        await gradeLogs.insertMany(
+          [
+            {
+              user_id: president.user_id,
+              from_grade: president.grade,
+              to_grade: PRESIDENT_GRADE,
+            },
+          ],
+          batch,
+          transaction,
+        );
+      }
     }
     const started = await officers.insertWithPresident(
       latest.generation + 1,

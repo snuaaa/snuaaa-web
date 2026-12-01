@@ -295,3 +295,32 @@ export const officerGeneration = pgTable('tb_officer_generation', {
     .notNull()
     .defaultNow(),
 });
+
+/** Why a member's grade changed (`tb_grade_log.reason`). */
+export type GradeChangeReason =
+  /** A member of grade 1–6 changed it, alone or with others. */
+  | 'manual'
+  /** 회기 넘기기. */
+  | 'handover'
+  /** The member gave a club number on their own profile (9 → 8). */
+  | 'profile';
+
+/**
+ * Every change of a member's grade. `batch_id` groups the rows of one
+ * change of many members (a bulk change, 회기 넘기기).
+ */
+export const gradeLog = pgTable('tb_grade_log', {
+  id: serial('id').primaryKey(),
+  user_id: integer('user_id').notNull(),
+  /** Who made the change; null when no member did. */
+  changed_by: integer('changed_by'),
+  from_grade: integer('from_grade'),
+  to_grade: integer('to_grade').notNull(),
+  reason: varchar('reason', { length: 16 })
+    .$type<GradeChangeReason>()
+    .notNull(),
+  batch_id: uuid('batch_id'),
+  created_at: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

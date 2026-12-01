@@ -29,6 +29,13 @@
       "when": 1795415183429,
       "tag": "0003_add_officer_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796108443224,
+      "tag": "0004_add_grade_log",
+      "breakpoints": true
     }
   ]
 }

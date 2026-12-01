@@ -453,3 +453,26 @@ export async function withRowsLocked<T>(
     client.release();
   }
 }
+
+/** The grade changes logged for the user, oldest first. */
+export async function gradeLogsOf(user: Pick<User, 'user_id'>) {
+  return query<{
+    changed_by: number | null;
+    from_grade: number | null;
+    to_grade: number;
+    reason: string;
+    batch_id: string | null;
+  }>(
+    `SELECT changed_by, from_grade, to_grade, reason, batch_id
+       FROM tb_grade_log WHERE user_id = $1 ORDER BY id`,
+    [user.user_id],
+  );
+}
+
+/** How many grade changes are logged in all. */
+export async function countGradeLogs() {
+  const [row] = await query<{ count: string }>(
+    'SELECT count(*) FROM tb_grade_log',
+  );
+  return Number(row.count);
+}

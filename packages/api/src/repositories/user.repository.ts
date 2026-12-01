@@ -1,4 +1,19 @@
-import { and, asc, count, desc, eq, isNull, like } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { database, type Executor } from '../db/client';
 import { statsLogin, user } from '../db/schema';
 
@@ -110,16 +125,114 @@ export async function countByNameAndGrade(
   return row?.count ?? 0;
 }
 
-/** Moves every member of grade `from` to grade `to`. */
+/** Moves every member of grade `from` to grade `to`; answers their ids. */
 export async function changeGradeOfAll(
   from: number,
   to: number,
   executor: Executor = database,
 ) {
-  await executor
+  const rows = await executor
     .update(user)
     .set({ grade: to, updated_at: new Date() })
-    .where(eq(user.grade, from));
+    .where(eq(user.grade, from))
+    .returning({ user_id: user.user_id });
+  return rows.map((row) => row.user_id);
+}
+
+/**
+ * The (not deleted) users with the uuids, with their grades, locked for
+ * update in `user_id` order so two requests can't deadlock. Malformed uuids
+ * match nobody.
+ */
+export async function lockGradesByUuids(
+  userUuids: string[],
+  executor: Executor,
+) {
+  const valid = userUuids.filter((userUuid) => UUID.test(userUuid));
+  if (valid.length === 0) {
+    return [];
+  }
+  return executor
+    .select({
+      user_id: user.user_id,
+      user_uuid: user.user_uuid,
+      grade: user.grade,
+    })
+    .from(user)
+    .where(and(inArray(user.user_uuid, valid), isNull(user.deleted_at)))
+    .orderBy(asc(user.user_id))
+    .for('update');
+}
+
+/** Sets the grade of every user with the ids. */
+export async function setGrades(
+  userIds: number[],
+  grade: number,
+  executor: Executor = database,
+) {
+  if (userIds.length === 0) {
+    return;
+  }
+  await executor
+    .update(user)
+    .set({ grade, updated_at: new Date() })
+    .where(inArray(user.user_id, userIds));
+}
+
+/**
+ * The (not deleted) user with the uuid, with their name and club number,
+ * locked for update, or null.
+ */
+export async function lockClubNumberByUuid(
+  userUuid: string,
+  executor: Executor,
+) {
+  if (!UUID.test(userUuid)) {
+    return null;
+  }
+  const [row] = await executor
+    .select({
+      user_id: user.user_id,
+      username: user.username,
+      nickname: user.nickname,
+      aaa_no: user.aaa_no,
+    })
+    .from(user)
+    .where(and(eq(user.user_uuid, userUuid), isNull(user.deleted_at)))
+    .for('update');
+  return row ?? null;
+}
+
+/**
+ * Whether another (not deleted) member has the club number, ignoring case.
+ */
+export async function isClubNumberTaken(
+  aaaNo: string,
+  exceptUserId: number,
+  executor: Executor = database,
+) {
+  const [row] = await executor
+    .select({ user_id: user.user_id })
+    .from(user)
+    .where(
+      and(
+        sql`upper(${user.aaa_no}) = upper(${aaaNo})`,
+        ne(user.user_id, exceptUserId),
+        isNull(user.deleted_at),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Takes a transaction-level lock that serializes club number changes, so
+ * two requests can't both find a number free and both take it.
+ */
+export async function lockClubNumbers(executor: Executor) {
+  await executor.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('tb_user.aaa_no'))`,
+  );
 }
 
 export type ProfileFields = Partial<
@@ -248,6 +361,97 @@ export async function list(
     .orderBy(sort.ascending ? asc(column) : desc(column))
     .limit(page.limit)
     .offset(page.offset);
+}
+
+export type MemberFilter = {
+  /** Only these grades. */
+  grades?: number[];
+  /** The two digits of the generation in the club number (`26`). */
+  generation?: string;
+  /** Only members with (true) or without (false) a club number. */
+  hasAaaNo?: boolean;
+  /** Text in the name, nickname, login id or mobile number. */
+  text?: string;
+};
+
+/** `LIKE` text that matches `text` literally. */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
+
+function memberConditions(filter: MemberFilter) {
+  const conditions: (SQL | undefined)[] = [isNull(user.deleted_at)];
+  if (filter.grades?.length) {
+    conditions.push(inArray(user.grade, filter.grades));
+  }
+  if (filter.generation) {
+    // Both forms `generationOf` reads: 26AAA-1 and AAA26-1.
+    conditions.push(
+      or(
+        ilike(user.aaa_no, `${filter.generation}AAA-%`),
+        ilike(user.aaa_no, `AAA${filter.generation}-%`),
+      ),
+    );
+  }
+  if (filter.hasAaaNo === true) {
+    conditions.push(and(isNotNull(user.aaa_no), ne(user.aaa_no, '')));
+  } else if (filter.hasAaaNo === false) {
+    conditions.push(or(isNull(user.aaa_no), eq(user.aaa_no, '')));
+  }
+  if (filter.text) {
+    const pattern = `%${escapeLike(filter.text)}%`;
+    conditions.push(
+      or(
+        ilike(user.username, pattern),
+        ilike(user.nickname, pattern),
+        ilike(user.id, pattern),
+        ilike(user.mobile, pattern),
+      ),
+    );
+  }
+  return and(...conditions);
+}
+
+/**
+ * A page of the (not deleted) members matching the filter, with their
+ * contact details, and how many match. For staff (grade 1–6) only.
+ */
+export async function listForStaff(
+  filter: MemberFilter,
+  sort: { column: MemberSort; ascending: boolean },
+  page: { limit: number; offset: number },
+  executor: Executor = database,
+) {
+  const where = memberConditions(filter);
+  const column = MEMBER_SORT_COLUMNS[sort.column];
+  const [rows, [total]] = await Promise.all([
+    executor
+      .select({
+        user_uuid: user.user_uuid,
+        id: user.id,
+        username: user.username,
+        nickname: user.nickname,
+        aaa_no: user.aaa_no,
+        col_no: user.col_no,
+        major: user.major,
+        mobile: user.mobile,
+        grade: user.grade,
+        level: user.level,
+        profile_url: user.profile_url,
+        profile_path: user.profile_path,
+        login_at: user.login_at,
+        created_at: user.created_at,
+      })
+      .from(user)
+      .where(where)
+      // user_id breaks ties, so pages don't overlap.
+      .orderBy(
+        sort.ascending ? asc(column) : desc(column),
+        sort.ascending ? asc(user.user_id) : desc(user.user_id),
+      )
+      .limit(page.limit)
+      .offset(page.offset),
+    executor.select({ count: count() }).from(user).where(where),
+  ]);
+  return { rows, count: total.count };
 }
 
 /** How many (not deleted) members there are. */
