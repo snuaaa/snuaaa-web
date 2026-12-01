@@ -3,7 +3,6 @@ import { api } from './helpers/request';
 import { bearer, createUser, type User } from './helpers/factories';
 import { encryptPlainMobiles } from '../src/db/encryptMobiles';
 import {
-  contactViewsOf,
   countGradeLogs,
   gradeLogsOf,
   gradeOf,
@@ -637,7 +636,7 @@ describe('GET /api/user/:user_uuid/contact', () => {
     return login.body.userInfo as User;
   }
 
-  it('answers the mobile number decrypted to 임원진, and logs the view', async () => {
+  it('answers the mobile number decrypted to 임원진', async () => {
     const officer = await createUser({ grade: 6 });
     const member = await signedUpMember();
 
@@ -654,9 +653,6 @@ describe('GET /api/user/:user_uuid/contact', () => {
         privacy_agreed_at: expect.any(String),
       },
     });
-    expect(await contactViewsOf(member)).toEqual([
-      { viewer_id: officer.user_id },
-    ]);
   });
 
   it('answers a member of any grade, and one who joined before the consent', async () => {
@@ -674,7 +670,7 @@ describe('GET /api/user/:user_uuid/contact', () => {
   it.each([
     ['below 임원진', 7],
     ['to 전 회장', 4],
-  ])('answers 403 %s, and logs nothing', async (_case, grade) => {
+  ])('answers 403 %s', async (_case, grade) => {
     const member = await createUser();
 
     const response = await contact(
@@ -684,7 +680,6 @@ describe('GET /api/user/:user_uuid/contact', () => {
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual(FORBIDDEN);
-    expect(await contactViewsOf(member)).toEqual([]);
   });
 
   it('answers 404 for a member who left or does not exist', async () => {

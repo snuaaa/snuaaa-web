@@ -6,7 +6,6 @@ import {
   ConflictError,
   NotFoundError,
 } from '../errors';
-import * as contactViews from '../repositories/contactViewLog.repository';
 import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
 import { decrypt, encrypt } from '../utils/encryption';
@@ -380,7 +379,7 @@ export async function listGradeLogs(
 /**
  * A member's mobile number, decrypted, for grade 1–6 but 4, and when the
  * member agreed to share it (null for members who joined before the
- * consent). Every view is logged. Throws 404 for an unknown member.
+ * consent). Throws 404 for an unknown member.
  */
 export async function retrieveContact(actor: Actor, userUuid: string) {
   await managerGradeOf(actor);
@@ -388,7 +387,6 @@ export async function retrieveContact(actor: Actor, userUuid: string) {
   if (!contact) {
     throw new NotFoundError('user not found');
   }
-  await contactViews.insert(actor._id, contact.user_id);
   return {
     user_uuid: contact.user_uuid,
     username: contact.username,

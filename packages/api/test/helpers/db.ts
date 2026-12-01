@@ -492,11 +492,3 @@ export async function storedContactOf(user: Pick<User, 'user_id'>) {
   );
   return row;
 }
-
-/** Who was shown the user's contact details, oldest first. */
-export async function contactViewsOf(user: Pick<User, 'user_id'>) {
-  return query<{ viewer_id: number | null }>(
-    'SELECT viewer_id FROM tb_contact_view_log WHERE user_id = $1 ORDER BY id',
-    [user.user_id],
-  );
-}

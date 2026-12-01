@@ -327,13 +327,3 @@ export const gradeLog = pgTable('tb_grade_log', {
     .notNull()
     .defaultNow(),
 });
-
-/** Every time a member's contact details were shown to a staff member. */
-export const contactViewLog = pgTable('tb_contact_view_log', {
-  id: serial('id').primaryKey(),
-  viewer_id: integer('viewer_id'),
-  user_id: integer('user_id').notNull(),
-  created_at: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});

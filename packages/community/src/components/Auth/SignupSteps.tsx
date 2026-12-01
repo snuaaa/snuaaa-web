@@ -521,7 +521,7 @@ function PrivacyConsent({
         <dt className="text-fg-muted">목적</dt>
         <dd>회원 확인과 동아리 활동 연락</dd>
         <dt className="text-fg-muted">열람</dt>
-        <dd>임원진(토성 이상)만 볼 수 있고, 열람할 때마다 기록돼요</dd>
+        <dd>임원진(토성 이상)만 볼 수 있어요</dd>
         <dt className="text-fg-muted">보관</dt>
         <dd>암호화해서 보관하고, 탈퇴하면 바로 지워요</dd>
       </dl>

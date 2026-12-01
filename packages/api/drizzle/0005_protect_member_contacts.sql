@@ -11,14 +11,3 @@ ALTER TABLE tb_user ADD COLUMN IF NOT EXISTS privacy_agreed_at timestamp with ti
 -- members who already left.
 UPDATE tb_user SET mobile = NULL, email = NULL
   WHERE deleted_at IS NOT NULL AND (mobile IS NOT NULL OR email IS NOT NULL);
---> statement-breakpoint
--- Every time a member's contact details were shown to a staff member.
-CREATE TABLE IF NOT EXISTS tb_contact_view_log (
-  id serial PRIMARY KEY,
-  viewer_id integer REFERENCES tb_user (user_id) ON DELETE SET NULL,
-  user_id integer NOT NULL REFERENCES tb_user (user_id) ON DELETE CASCADE,
-  created_at timestamp with time zone NOT NULL DEFAULT now()
-);
---> statement-breakpoint
-CREATE INDEX IF NOT EXISTS tb_contact_view_log_user_id_idx
-  ON tb_contact_view_log (user_id, created_at DESC);
