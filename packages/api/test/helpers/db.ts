@@ -476,3 +476,27 @@ export async function countGradeLogs() {
   );
   return Number(row.count);
 }
+
+/**
+ * The user's contact details as stored: the mobile number (encrypted, or
+ * legacy plain text), the email, and when they agreed to share them.
+ */
+export async function storedContactOf(user: Pick<User, 'user_id'>) {
+  const [row] = await query<{
+    mobile: string | null;
+    email: string | null;
+    privacy_agreed_at: Date | null;
+  }>(
+    'SELECT mobile, email, privacy_agreed_at FROM tb_user WHERE user_id = $1',
+    [user.user_id],
+  );
+  return row;
+}
+
+/** Who was shown the user's contact details, oldest first. */
+export async function contactViewsOf(user: Pick<User, 'user_id'>) {
+  return query<{ viewer_id: number | null }>(
+    'SELECT viewer_id FROM tb_contact_view_log WHERE user_id = $1 ORDER BY id',
+    [user.user_id],
+  );
+}

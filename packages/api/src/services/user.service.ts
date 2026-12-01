@@ -6,8 +6,10 @@ import {
   ConflictError,
   NotFoundError,
 } from '../errors';
+import * as contactViews from '../repositories/contactViewLog.repository';
 import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
+import { decrypt, encrypt } from '../utils/encryption';
 import type { Actor } from './types';
 
 /** Grades a member can hold. There is no grade 2; 1 is the most privileged. */
@@ -91,7 +93,7 @@ export async function updateMyProfile(actor: Actor, input: ProfileInput) {
   await withTransaction(async (transaction) => {
     await users.updateProfile(
       actor._id,
-      { ...input, nickname, grade },
+      { ...input, mobile: encrypt(input.mobile), nickname, grade },
       transaction,
     );
     if (grade !== current.grade) {
@@ -279,7 +281,7 @@ export async function retrieveMyInfo(actor: Actor) {
   if (!info) {
     throw new NotFoundError('id is not correct');
   }
-  return info;
+  return { ...info, mobile: decrypt(info.mobile) };
 }
 
 /** Another member's profile, or null for an unknown member. */
@@ -373,4 +375,25 @@ export async function listGradeLogs(
     { limit: query.limit, offset: query.offset },
   );
   return { logs: rows, count };
+}
+
+/**
+ * A member's mobile number, decrypted, for grade 1–6 but 4, and when the
+ * member agreed to share it (null for members who joined before the
+ * consent). Every view is logged. Throws 404 for an unknown member.
+ */
+export async function retrieveContact(actor: Actor, userUuid: string) {
+  await managerGradeOf(actor);
+  const contact = await users.findContactByUuid(userUuid);
+  if (!contact) {
+    throw new NotFoundError('user not found');
+  }
+  await contactViews.insert(actor._id, contact.user_id);
+  return {
+    user_uuid: contact.user_uuid,
+    username: contact.username,
+    nickname: contact.nickname,
+    mobile: decrypt(contact.mobile),
+    privacy_agreed_at: contact.privacy_agreed_at,
+  };
 }

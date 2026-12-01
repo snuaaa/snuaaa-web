@@ -41,6 +41,8 @@ const signUpFields = z.object({
   email: text(64),
   mobile: text(16),
   introduction: text(),
+  /** 'true' when the member agreed that 임원진 may read their mobile. */
+  agreePrivacy: text(),
 });
 
 const signUpForm = signUpFields.extend({

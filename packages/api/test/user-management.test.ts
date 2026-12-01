@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
 import { bearer, createUser, type User } from './helpers/factories';
+import { encryptPlainMobiles } from '../src/db/encryptMobiles';
 import {
+  contactViewsOf,
   countGradeLogs,
   gradeLogsOf,
   gradeOf,
   profileOf,
   softDeleteUser,
+  storedContactOf,
   withFailingWrites,
   withRowsLocked,
 } from './helpers/db';
@@ -51,7 +54,7 @@ describe('GET /api/user/list', () => {
     expect(response.status).toBe(403);
   });
 
-  it('answers the members with their contact details, without those who left', async () => {
+  it('answers the members without their contact details or those who left', async () => {
     const officer = await createUser({ grade: 6 });
     const member = await createUser({
       grade: 8,
@@ -72,12 +75,12 @@ describe('GET /api/user/list', () => {
       id: member.id,
       username: '홍길동',
       aaa_no: '26AAA-001',
-      mobile: '010-1234-5678',
       major: '물리천문학부',
       grade: 8,
     });
-    expect(response.body.users[1]).not.toHaveProperty('password');
-    expect(response.body.users[1]).not.toHaveProperty('email');
+    for (const key of ['password', 'email', 'mobile']) {
+      expect(response.body.users[1]).not.toHaveProperty(key);
+    }
   });
 
   it('filters by grade, generation, club number and text, and counts the matches', async () => {
@@ -126,7 +129,8 @@ describe('GET /api/user/list', () => {
       officer.user_uuid,
     ]);
     expect(await uuids({ q: '신입' })).toEqual([d.user_uuid]);
-    expect(await uuids({ q: '9999' })).toEqual([e.user_uuid]);
+    // The mobile number is encrypted, so it can't be searched.
+    expect(await uuids({ q: '9999' })).toEqual([]);
     expect(await uuids({ q: d.id.toUpperCase() })).toEqual([d.user_uuid]);
   });
 
@@ -607,5 +611,109 @@ describe('GET /api/user/grade-logs', () => {
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual(FORBIDDEN);
+  });
+});
+
+describe('GET /api/user/:user_uuid/contact', () => {
+  const contact = (actor: User, uuid: string) =>
+    api().get(`/api/user/${uuid}/contact`).set('Authorization', bearer(actor));
+
+  /** A member who signed up (mobile encrypted) and agreed to share it. */
+  async function signedUpMember() {
+    const form = {
+      id: 'newbie',
+      password: 'secret12',
+      passwordCf: 'secret12',
+      username: '홍길동',
+      mobile: '010-1234-5678',
+      agreePrivacy: 'true',
+    };
+    const request = api().post('/api/auth/signup');
+    for (const [key, value] of Object.entries(form)) request.field(key, value);
+    expect((await request).status).toBe(200);
+    const login = await api()
+      .post('/api/auth/login')
+      .send({ id: 'newbie', password: 'secret12' });
+    return login.body.userInfo as User;
+  }
+
+  it('answers the mobile number decrypted to 임원진, and logs the view', async () => {
+    const officer = await createUser({ grade: 6 });
+    const member = await signedUpMember();
+
+    const response = await contact(officer, member.user_uuid);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      success: true,
+      contact: {
+        user_uuid: member.user_uuid,
+        username: '홍길동',
+        nickname: '홍길동',
+        mobile: '010-1234-5678',
+        privacy_agreed_at: expect.any(String),
+      },
+    });
+    expect(await contactViewsOf(member)).toEqual([
+      { viewer_id: officer.user_id },
+    ]);
+  });
+
+  it('answers a member of any grade, and one who joined before the consent', async () => {
+    const officer = await createUser({ grade: 6 });
+    const president = await createUser({ grade: 5, mobile: '010-5555-0000' });
+
+    const response = await contact(officer, president.user_uuid);
+
+    expect(response.body.contact).toMatchObject({
+      mobile: '010-5555-0000',
+      privacy_agreed_at: null,
+    });
+  });
+
+  it.each([
+    ['below 임원진', 7],
+    ['to 전 회장', 4],
+  ])('answers 403 %s, and logs nothing', async (_case, grade) => {
+    const member = await createUser();
+
+    const response = await contact(
+      await createUser({ grade }),
+      member.user_uuid,
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual(FORBIDDEN);
+    expect(await contactViewsOf(member)).toEqual([]);
+  });
+
+  it('answers 404 for a member who left or does not exist', async () => {
+    const officer = await createUser({ grade: 6 });
+    const leaver = await createUser();
+    await softDeleteUser(leaver);
+
+    expect((await contact(officer, leaver.user_uuid)).status).toBe(404);
+    expect((await contact(officer, 'nope')).status).toBe(404);
+  });
+});
+
+describe('encryptPlainMobiles', () => {
+  it('encrypts the numbers stored before encryption, once', async () => {
+    const officer = await createUser({ grade: 6 });
+    const legacy = await createUser({ mobile: '010-1111-2222' });
+    const empty = await createUser({ mobile: '' });
+
+    expect(await encryptPlainMobiles()).toBe(2);
+    const stored = (await storedContactOf(legacy)).mobile;
+    expect(stored).toMatch(/^v1:/);
+    expect(stored).not.toContain('2222');
+    expect((await storedContactOf(empty)).mobile).toBe('');
+
+    expect(await encryptPlainMobiles()).toBe(0);
+    expect((await storedContactOf(legacy)).mobile).toBe(stored);
+    const response = await api()
+      .get(`/api/user/${legacy.user_uuid}/contact`)
+      .set('Authorization', bearer(officer));
+    expect(response.body.contact.mobile).toBe('010-1111-2222');
   });
 });

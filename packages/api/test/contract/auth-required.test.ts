@@ -22,6 +22,7 @@ const PROTECTED_ENDPOINTS = [
   'PATCH /api/user/:user_uuid/grade',
   'GET /api/user/list',
   'GET /api/user/grade-logs',
+  'GET /api/user/:user_uuid/contact',
   'PATCH /api/user/grade',
   'PATCH /api/user/:user_uuid/aaa-no',
   'GET /api/board',

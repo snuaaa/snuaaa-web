@@ -36,6 +36,13 @@
       "when": 1796108443224,
       "tag": "0004_add_grade_log",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796109803917,
+      "tag": "0005_protect_member_contacts",
+      "breakpoints": true
     }
   ]
 }

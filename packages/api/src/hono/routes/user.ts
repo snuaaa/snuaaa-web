@@ -9,6 +9,7 @@ import {
   changeGrades,
   listGradeLogs,
   listMembersForStaff,
+  retrieveContact,
   updateMyProfile,
 } from '../../services/user.service';
 import { pageSize } from './query';
@@ -79,7 +80,8 @@ const gradeLogQuery = z.object({
 
 /**
  * `/api/user/...`: a member's own profile, and member management for grade
- * 1–6 but 4 (the member list, grades, club numbers and the grade log). New member
+ * 1–6 but 4 (the member list, a member's contact, grades, club numbers and
+ * the grade log). New member
  * endpoints go here; `/api/userinfo` is deprecated.
  */
 export const userRoutes = new Hono<AuthEnvironment>()
@@ -121,6 +123,15 @@ export const userRoutes = new Hono<AuthEnvironment>()
         })),
       });
     },
+  )
+  .get('/:user_uuid/contact', async (context) =>
+    context.json({
+      success: true,
+      contact: await retrieveContact(
+        context.get('actor'),
+        context.req.param('user_uuid'),
+      ),
+    }),
   )
   .patch(
     '/grade',

@@ -370,7 +370,7 @@ export type MemberFilter = {
   generation?: string;
   /** Only members with (true) or without (false) a club number. */
   hasAaaNo?: boolean;
-  /** Text in the name, nickname, login id or mobile number. */
+  /** Text in the name, nickname or login id (not the encrypted mobile). */
   text?: string;
 };
 
@@ -403,7 +403,6 @@ function memberConditions(filter: MemberFilter) {
         ilike(user.username, pattern),
         ilike(user.nickname, pattern),
         ilike(user.id, pattern),
-        ilike(user.mobile, pattern),
       ),
     );
   }
@@ -411,8 +410,8 @@ function memberConditions(filter: MemberFilter) {
 }
 
 /**
- * A page of the (not deleted) members matching the filter, with their
- * contact details, and how many match. For staff (grade 1–6) only.
+ * A page of the (not deleted) members matching the filter, and how many
+ * match. For staff only; contact details are left out (see `findContact`).
  */
 export async function listForStaff(
   filter: MemberFilter,
@@ -432,7 +431,6 @@ export async function listForStaff(
         aaa_no: user.aaa_no,
         col_no: user.col_no,
         major: user.major,
-        mobile: user.mobile,
         grade: user.grade,
         level: user.level,
         profile_url: user.profile_url,
@@ -506,15 +504,75 @@ export async function updatePassword(
     .where(eq(user.user_id, userId));
 }
 
-/** Marks the user as left, unless they already left. */
+/**
+ * Marks the user as left, unless they already left, and clears their
+ * contact details (mobile and email), which a left member doesn't need.
+ */
 export async function softDelete(
   userId: number,
   executor: Executor = database,
 ) {
   await executor
     .update(user)
-    .set({ deleted_at: new Date() })
+    .set({ deleted_at: new Date(), mobile: null, email: null })
     .where(and(eq(user.user_id, userId), isNull(user.deleted_at)));
+}
+
+/**
+ * The (not deleted) member's contact details as stored (the mobile number
+ * encrypted), and when they agreed to share them, or null.
+ */
+export async function findContactByUuid(
+  userUuid: string,
+  executor: Executor = database,
+) {
+  if (!UUID.test(userUuid)) {
+    return null;
+  }
+  const [row] = await executor
+    .select({
+      user_id: user.user_id,
+      user_uuid: user.user_uuid,
+      username: user.username,
+      nickname: user.nickname,
+      mobile: user.mobile,
+      privacy_agreed_at: user.privacy_agreed_at,
+    })
+    .from(user)
+    .where(and(eq(user.user_uuid, userUuid), isNull(user.deleted_at)));
+  return row ?? null;
+}
+
+/** Up to `limit` users whose mobile number is still plain text. */
+export async function listPlainMobiles(
+  limit: number,
+  executor: Executor = database,
+) {
+  return executor
+    .select({ user_id: user.user_id, mobile: user.mobile })
+    .from(user)
+    .where(
+      and(
+        isNotNull(user.mobile),
+        ne(user.mobile, ''),
+        sql`${user.mobile} NOT LIKE 'v1:%'`,
+      ),
+    )
+    .orderBy(asc(user.user_id))
+    .limit(limit);
+}
+
+/** Replaces the stored mobile number, unless it changed since it was read. */
+export async function replaceMobile(
+  userId: number,
+  from: string,
+  to: string,
+  executor: Executor = database,
+) {
+  await executor
+    .update(user)
+    .set({ mobile: to })
+    .where(and(eq(user.user_id, userId), eq(user.mobile, from)));
 }
 
 /** The login ids of the (not deleted) members with the name and email. */

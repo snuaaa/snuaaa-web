@@ -32,6 +32,8 @@ export type InfoValues = {
   aaaNum: string;
   introduction: string;
   profile?: File;
+  /** 개인정보 수집·이용 동의, required to sign up. */
+  agreePrivacy: boolean;
 };
 
 /** The step's body, then its button: pinned to the bottom on mobile. */
@@ -333,6 +335,9 @@ export function InfoStep({
       values.schoolNum && !SCHOOL_NO_PATTERN.test(values.schoolNum)
         ? '두 자리 숫자로 입력해 주세요 (예: 24)'
         : undefined,
+    agreePrivacy: values.agreePrivacy
+      ? undefined
+      : '개인정보 수집·이용에 동의해야 가입할 수 있어요',
   };
   const shown = (key: keyof typeof errors) =>
     submitted ? errors[key] : undefined;
@@ -485,7 +490,59 @@ export function InfoStep({
           onChange={(e) => set({ introduction: e.target.value })}
         />
       </Field>
+      <PrivacyConsent
+        checked={values.agreePrivacy}
+        onChange={(agreePrivacy) => set({ agreePrivacy })}
+        error={shown('agreePrivacy')}
+      />
     </StepBody>
+  );
+}
+
+/**
+ * 개인정보 수집·이용 동의 for the mobile number, which 임원진 may read to
+ * reach the member. The API stores it encrypted and clears it on leaving.
+ */
+function PrivacyConsent({
+  checked,
+  onChange,
+  error,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  error?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3.5">
+      <p className="text-label">개인정보 수집·이용 동의 (필수)</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption leading-normal text-gray-700">
+        <dt className="text-fg-muted">항목</dt>
+        <dd>휴대폰 번호</dd>
+        <dt className="text-fg-muted">목적</dt>
+        <dd>회원 확인과 동아리 활동 연락</dd>
+        <dt className="text-fg-muted">열람</dt>
+        <dd>임원진(토성 이상)만 볼 수 있고, 열람할 때마다 기록돼요</dd>
+        <dt className="text-fg-muted">보관</dt>
+        <dd>암호화해서 보관하고, 탈퇴하면 바로 지워요</dd>
+      </dl>
+      <p className="text-caption leading-normal text-fg-muted">
+        동의하지 않을 수 있지만, 그러면 가입할 수 없어요.
+      </p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="size-4 accent-primary"
+        />
+        위 내용에 동의해요
+      </label>
+      {error && (
+        <p role="alert" className="text-label font-normal text-danger">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
