@@ -18,7 +18,7 @@
 
 ## 2. 토큰
 
-Tailwind v4 `@theme`으로 정의합니다(`src/index.css`). 기존 `sass/common/_color.scss`와 코드 곳곳의 hex 값(`text-[#7193C4]` 등)은 토큰으로 바꿉니다.
+Tailwind v4 `@theme`으로 정의합니다(`src/index.css`). 코드 곳곳의 hex 값(`text-[#7193C4]` 등)은 토큰으로 바꿉니다. 옛 SCSS(`src/sass/`)는 모두 Tailwind와 `index.css`로 옮기고 지웠습니다.
 
 ### 원시 팔레트
 

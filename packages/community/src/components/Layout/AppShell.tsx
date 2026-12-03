@@ -11,7 +11,7 @@ import TopNav from './TopNav';
 /**
  * Pages already moved to the redesign draw their own mobile header and
  * content width. Every other page keeps the legacy white column
- * (`sass/_section.scss`) until its screen PR moves it.
+ * (`LegacySection`) until its screen PR moves it.
  */
 const REDESIGNED_PATHS = [
   '/',

@@ -388,8 +388,63 @@ button {
 input, select, textarea { outline: none; }
 
 /*
+ * CKEditor wrapper (components/Common/Editor.tsx): .sa-ck on every editor,
+ * plus .sa-viewer when read-only or .sa-editor when editable. Unlayered,
+ * like CKEditor's own styles, and it brings back the list and heading
+ * styles that Tailwind's preflight resets inside the content.
+ */
+.sa-ck {
+  font-size: 0.9rem;
+
+  .ck.ck-voice-label {
+    display: none;
+  }
+  .ck.ck-content {
+    min-height: 300px;
+    line-height: 150%;
+    padding: 0 1rem;
+    ol {
+      list-style: decimal;
+    }
+    ul {
+      list-style: disc;
+      padding: 0.5rem 2rem;
+    }
+    h2 {
+      font-weight: bold;
+      font-size: 1.2rem;
+      line-height: 150%;
+    }
+    h3 {
+      font-weight: bold;
+      font-size: 1rem;
+      line-height: 150%;
+    }
+    h4 {
+      font-weight: bold;
+      font-size: 0.9rem;
+      line-height: 150%;
+    }
+    p {
+      line-height: 150%;
+    }
+    a {
+      color: #00f;
+      text-decoration: underline;
+    }
+  }
+}
+.sa-viewer .ck.ck-content,
+.sa-viewer .ck.ck-toolbar {
+  border: none;
+}
+.sa-editor {
+  border: 1px solid var(--color-gray-300);
+}
+
+/*
  * CKEditor in the write screen (components/Post/PostComposer.tsx). Kept
- * here, unlayered, because CKEditor's and the legacy .sa-editor rules are
+ * here, unlayered, because CKEditor's and the .sa-editor rules above are
  * unlayered too. The editor is to be replaced, so only light overrides.
  */
 .post-composer-editor {
