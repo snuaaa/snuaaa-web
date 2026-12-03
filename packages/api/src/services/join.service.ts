@@ -27,9 +27,6 @@ export const LOGIN_ID_TAKEN_CODE = 2003;
 /** A member already has the email. */
 export const EMAIL_TAKEN_CODE = 2004;
 
-export const COURSES = ['학부', '대학원', '기타'] as const;
-export type Course = (typeof COURSES)[number];
-
 export const SNU_EMAIL_DOMAIN = 'snu.ac.kr';
 
 // The same rules as the web's signup form (`signupRules.ts`).
@@ -65,7 +62,6 @@ export function currentGeneration(now = new Date()) {
 
 export type JoinInput = {
   name: string;
-  course: string;
   entranceYear: string;
   major: string;
   /** The part of the SNU email before `@snu.ac.kr`. */
@@ -86,7 +82,6 @@ function validate(input: JoinInput) {
   };
   const name = input.name.trim();
   if (!NAME.test(name)) fail('name');
-  if (!COURSES.includes(input.course as Course)) fail('course');
   const entrance = ENTRANCE_YEAR.exec(input.entranceYear.trim());
   if (!entrance) fail('entranceYear');
   const major = input.major.trim();
@@ -102,7 +97,6 @@ function validate(input: JoinInput) {
   if (input.agreeIntroduction !== true) fail('agreeIntroduction');
   return {
     name,
-    course: input.course as Course,
     colNo: entrance![1],
     major,
     email: `${emailId}@${SNU_EMAIL_DOMAIN}`,
@@ -164,7 +158,6 @@ export async function join(input: JoinInput, now = new Date()) {
         major: fields.major,
         email: fields.email,
         mobile: encrypt(fields.mobile),
-        course: fields.course,
         privacy_agreed_at: now,
         grade: MEMBER_GRADE,
         level: 0,

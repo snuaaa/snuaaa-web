@@ -53,7 +53,6 @@ const signUpForm = signUpFields.extend({
 // The service checks each field, so a missing one is a 400 with its name.
 const joinBody = z.object({
   name: z.string().default(''),
-  course: z.string().default(''),
   entranceYear: z.string().default(''),
   major: z.string().default(''),
   emailId: z.string().default(''),

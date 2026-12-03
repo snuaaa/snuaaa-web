@@ -17,13 +17,9 @@ export interface SingUpRequest {
   agreePrivacy: 'true' | 'false';
 }
 
-export const COURSES = ['학부', '대학원', '기타'] as const;
-export type Course = (typeof COURSES)[number];
-
 /** 신입생 가입 (`POST auth/join`). The account is made only with the right code. */
 export interface JoinRequest {
   name: string;
-  course: Course;
   /** 입학년도, e.g. 2026. */
   entranceYear: string;
   major: string;

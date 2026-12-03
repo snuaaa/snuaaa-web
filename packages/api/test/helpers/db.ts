@@ -496,7 +496,7 @@ export async function storedContactOf(user: Pick<User, 'user_id'>) {
 /** The (not deleted) member with the login id, as the join form stored them. */
 export async function joinedMember(loginId: string) {
   const [row] = await query<Record<string, unknown>>(
-    `SELECT username, nickname, aaa_no, col_no, major, email, mobile, course,
+    `SELECT username, nickname, aaa_no, col_no, major, email, mobile,
             grade, level, privacy_agreed_at
        FROM tb_user WHERE id = $1 AND deleted_at IS NULL`,
     [loginId],

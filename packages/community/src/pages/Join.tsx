@@ -16,7 +16,6 @@ import { useJoinInfo } from '~/hooks/queries/useAuthQueries';
 import useAuth from '~/hooks/useAuth';
 import AuthService, {
   JOIN_ERROR_CODES,
-  type Course,
   type JoinedMember,
 } from '~/services/AuthService';
 
@@ -25,7 +24,6 @@ const STEPS: Step[] = ['info', 'account', 'pay'];
 
 const emptyInfo: JoinInfoValues = {
   name: '',
-  course: '',
   entranceYear: '',
   major: '',
   emailId: '',
@@ -98,7 +96,6 @@ function Join() {
         ...info,
         name: info.name.trim(),
         major: info.major.trim(),
-        course: info.course as Course,
         ...account,
         ...pay,
       });

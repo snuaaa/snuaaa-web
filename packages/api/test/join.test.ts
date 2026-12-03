@@ -19,7 +19,6 @@ const FORM = () => {
   sequence += 1;
   return {
     name: '홍길동',
-    course: '학부',
     entranceYear: `20${YY}`,
     major: '물리천문학부',
     emailId: `hong${sequence}`,
@@ -78,7 +77,6 @@ describe('POST /api/auth/join', () => {
       major: '물리천문학부',
       email: `${form.emailId}@snu.ac.kr`,
       mobile: expect.stringMatching(/^v1:/),
-      course: '학부',
       grade: 8,
       level: 0,
       privacy_agreed_at: expect.any(Date),
@@ -169,7 +167,6 @@ describe('POST /api/auth/join', () => {
   it.each([
     ['name', { name: '' }],
     ['name', { name: '홍길동길동길동' }],
-    ['course', { course: '박사' }],
     ['entranceYear', { entranceYear: '202' }],
     ['major', { major: ' ' }],
     ['emailId', { emailId: 'hong@snu.ac.kr' }],

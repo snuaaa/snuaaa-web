@@ -56,7 +56,6 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await expect(page).toHaveURL('/auth/join');
 
   await textbox(page, '이름').fill('홍길동');
-  await page.getByRole('radio', { name: '학부' }).click();
   await textbox(page, '입학년도').fill('2026');
   await textbox(page, '학과').fill('물리천문학부');
   await textbox(page, 'SNU 메일').fill('hong');
@@ -89,7 +88,6 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   expect(joins).toHaveLength(2);
   expect(joins[1]).toEqual({
     name: '홍길동',
-    course: '학부',
     entranceYear: '2026',
     major: '물리천문학부',
     emailId: 'hong',

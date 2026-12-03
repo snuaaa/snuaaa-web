@@ -80,7 +80,6 @@ export const user = pgTable('tb_user', {
   profile_url: varchar('profile_url', { length: 256 }),
   login_at: timestamp('login_at', { withTimezone: true }),
   /** 학부, 대학원 or 기타, from the freshman join form; null otherwise. */
-  course: varchar('course', { length: 16 }),
   /** When the member agreed that 임원진 may read their mobile number. */
   privacy_agreed_at: timestamp('privacy_agreed_at', { withTimezone: true }),
   ...timestamps,

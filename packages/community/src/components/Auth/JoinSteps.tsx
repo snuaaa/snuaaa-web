@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
-import { Button, Chip, Field, Input } from '~/components/ui';
+import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
 import { JOIN_ACCOUNT, JOIN_FEE } from '~/constants/join';
-import { COURSES, type Course } from '~/services/AuthService';
 import { StepBody } from './SignupSteps';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
 
@@ -14,7 +13,6 @@ const EMAIL_ID_PATTERN = /^[A-Za-z0-9._%+-]{1,54}$/;
 
 export type JoinInfoValues = {
   name: string;
-  course: Course | '';
   entranceYear: string;
   major: string;
   emailId: string;
@@ -27,7 +25,7 @@ export type JoinPayValues = {
   code: string;
 };
 
-/** 1 / 3: 이름, 과정, 입학년도, 학과, SNU 메일, 휴대폰. */
+/** 1 / 3: 이름, 입학년도, 학과, SNU 메일, 휴대폰. */
 export function JoinInfoStep({
   values,
   onChange,
@@ -44,7 +42,6 @@ export function JoinInfoStep({
     name: !NAME_PATTERN.test(values.name.trim())
       ? '실명을 한글 2~6자 또는 영문 2~20자로 입력해 주세요'
       : undefined,
-    course: !values.course ? '과정을 골라 주세요' : undefined,
     entranceYear: !ENTRANCE_YEAR_PATTERN.test(values.entranceYear)
       ? '입학년도 네 자리를 입력해 주세요 (예: 2026)'
       : undefined,
@@ -91,36 +88,6 @@ export function JoinInfoStep({
           onChange={(e) => set({ name: e.target.value })}
         />
       </Field>
-      <div className="flex flex-col gap-1.5">
-        <p id="join-course" className="text-label text-fg">
-          과정
-          <span className="ml-0.5 text-danger" aria-hidden>
-            *
-          </span>
-        </p>
-        <div
-          role="radiogroup"
-          aria-labelledby="join-course"
-          className="flex gap-2"
-        >
-          {COURSES.map((course) => (
-            <Chip
-              key={course}
-              role="radio"
-              aria-checked={values.course === course}
-              selected={values.course === course}
-              onClick={() => set({ course })}
-            >
-              {course === '기타' ? '기타 (교환·교류 등)' : course}
-            </Chip>
-          ))}
-        </div>
-        {shown('course') && (
-          <p className="text-caption leading-snug text-danger">
-            {shown('course')}
-          </p>
-        )}
-      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="입학년도" required error={shown('entranceYear')}>
           <Input
@@ -285,7 +252,7 @@ export function JoinPayStep({
         <p className="text-label">개인정보 수집·이용 동의 (필수)</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption leading-normal text-gray-700">
           <dt className="text-fg-muted">항목</dt>
-          <dd>이름, 과정, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디</dd>
+          <dd>이름, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디</dd>
           <dt className="text-fg-muted">목적</dt>
           <dd>회원 확인과 동아리 활동 연락</dd>
           <dt className="text-fg-muted">열람</dt>
