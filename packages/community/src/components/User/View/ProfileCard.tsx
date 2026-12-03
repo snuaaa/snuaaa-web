@@ -116,7 +116,11 @@ export default function ProfileCard({ user, isMine }: ProfileCardProps) {
               <dd className="min-w-0 truncate">{row.value}</dd>
             </div>
           ))}
-          {showContact && <ContactRow userUuid={user.user_uuid} />}
+          {showContact && (
+            // Keyed so moving to another profile hides the number again
+            // instead of fetching (and recording) the next member's.
+            <ContactRow key={user.user_uuid} userUuid={user.user_uuid} />
+          )}
           <div className="flex flex-col gap-1.5 py-3 text-sm md:pt-3.5">
             <dt className="text-fg-muted">자기소개</dt>
             <dd
