@@ -4,7 +4,7 @@ import { useParams } from '@tanstack/react-router';
 import PostBoard from '~/components/Board/PostBoard';
 import DocuBoard from '~/components/Board/DocuBoard';
 import ExhibitBoard from '~/components/Board/ExhibitBoard';
-import Loading from '~/components/Common/Loading';
+import { BoardSkeleton } from '~/components/Common/PageSkeletons';
 import Memory from '~/components/Board/Memory';
 import AstroPhoto from '~/components/Board/AstroPhoto';
 import { useBoards } from '~/hooks/queries/useBoardQueries';
@@ -18,7 +18,7 @@ const BoardPage: FC = () => {
   );
 
   if (!boardInfo) {
-    return <Loading />;
+    return <BoardSkeleton />;
   }
 
   switch (boardInfo.board_type) {
