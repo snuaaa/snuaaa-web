@@ -5,7 +5,7 @@ import {
   createOfficerGeneration,
   createUser,
 } from './helpers/factories';
-import { gradeOf } from './helpers/db';
+import { gradeLogsOf, gradeOf } from './helpers/db';
 
 const FORBIDDEN = {
   success: false,
@@ -339,6 +339,30 @@ describe('POST /api/officers/handover', () => {
       generation: 94,
       president_uuid: next.user_uuid,
     });
+  });
+
+  it('logs the grade changes as one batch, one row per member', async () => {
+    const { president, next } = await setUp();
+    const officer = await createUser({ grade: 6 });
+    const member = await createUser({ grade: 8 });
+
+    await api()
+      .post('/api/officers/handover')
+      .set('Authorization', bearer(president))
+      .send({ president_uuid: next.user_uuid });
+
+    const by = { changed_by: president.user_id, reason: 'handover' };
+    const [presidentLog] = await gradeLogsOf(president);
+    expect(await gradeLogsOf(president)).toEqual([
+      { ...by, from_grade: 5, to_grade: 4, batch_id: expect.any(String) },
+    ]);
+    expect(await gradeLogsOf(next)).toEqual([
+      { ...by, from_grade: 6, to_grade: 5, batch_id: presidentLog.batch_id },
+    ]);
+    expect(await gradeLogsOf(officer)).toEqual([
+      { ...by, from_grade: 6, to_grade: 7, batch_id: presidentLog.batch_id },
+    ]);
+    expect(await gradeLogsOf(member)).toEqual([]);
   });
 
   it('gives the new 회장 their own 기수 and the old one none', async () => {

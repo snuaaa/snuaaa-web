@@ -27,6 +27,7 @@ const emptyInfo: InfoValues = {
   major: '',
   aaaNum: '',
   introduction: '',
+  agreePrivacy: false,
 };
 
 /**
@@ -76,6 +77,7 @@ function SignUp() {
         username: info.username.trim(),
         email: info.email.trim(),
         aaaNum,
+        agreePrivacy: info.agreePrivacy ? 'true' : 'false',
       });
     } catch (err) {
       console.error(err);

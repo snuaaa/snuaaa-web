@@ -13,6 +13,8 @@ export interface SingUpRequest {
   mobile: string;
   introduction: string;
   profile?: File;
+  /** 'true' once the member agreed to 개인정보 수집·이용. */
+  agreePrivacy: 'true' | 'false';
 }
 
 export interface DuplicateCheckRequest {

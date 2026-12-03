@@ -71,6 +71,7 @@ export const userinfoReminderRoutes = new Hono()
   );
 
 /**
+ * @deprecated New member endpoints go under `/api/user` (`routes/user.ts`).
  * A member's own account and the member reads under `/api/userinfo/...`.
  */
 export const userinfoRoutes = new Hono<AuthEnvironment>()

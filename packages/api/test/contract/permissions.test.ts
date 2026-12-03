@@ -325,14 +325,29 @@ describe('PATCH /api/user/:user_uuid/grade', () => {
       .set('Authorization', bearer(actor))
       .send({ grade });
 
-  it('lets grade 1-3 lower a member below their own grade', async () => {
-    const manager = await createUser({ grade: 3 });
-    const member = await createUser({ grade: 9 });
+  it.each([
+    ['운영진 (3)', 3],
+    ['현 회장 (5)', 5],
+    ['임원진 (6)', 6],
+  ])(
+    'lets %s change a member below their own grade',
+    async (_case, actorGrade) => {
+      const manager = await createUser({ grade: actorGrade });
+      const member = await createUser({ grade: 9 });
 
-    const res = await change(manager, member, 8);
+      const res = await change(manager, member, 8);
 
-    expect(res.status).toBe(200);
-    expect(await gradeOf(member)).toBe(8);
+      expect(res.status).toBe(200);
+      expect(await gradeOf(member)).toBe(8);
+    },
+  );
+
+  it('lets 임원진 (6) confirm 정회원 (8 → 7)', async () => {
+    const officer = await createUser({ grade: 6 });
+    const member = await createUser({ grade: 8 });
+
+    expect((await change(officer, member, 7)).status).toBe(200);
+    expect(await gradeOf(member)).toBe(7);
   });
 
   it('lets 현 회장 (5) appoint 임원진 (6) and lower them again', async () => {
@@ -347,8 +362,10 @@ describe('PATCH /api/user/:user_uuid/grade', () => {
 
   it.each([
     ['a regular member', 8, 9, 9],
+    ['천왕성 (7)', 7, 9, 8],
     ['전 회장 (4)', 4, 9, 8],
-    ['임원진 (6)', 6, 9, 8],
+    ['임원진, appointing 임원진', 6, 7, 6],
+    ['임원진, on 임원진', 6, 6, 7],
     ['현 회장, on 전 회장', 5, 4, 7],
     ['현 회장, to their own grade', 5, 7, 5],
     ['a manager, on a member of the same grade', 3, 3, 9],
