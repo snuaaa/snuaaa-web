@@ -28,12 +28,140 @@
       }
     } catch (e) {}
   </script>
+  <!--
+    The eclipse (components/Common/Loading.tsx and the boot splash below).
+    Defined here, not in index.css, so the splash can draw it before the
+    bundle loads; colors fall back to hex until the tokens arrive.
+
+    The moon crosses the sun in 4s: a crescent, then totality, where the sky
+    darkens and the corona shows with a diamond ring at each edge, then the
+    sun comes back.
+  -->
+  <style>
+    .eclipse {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      pointer-events: none;
+    }
+    .eclipse-sky {
+      position: absolute;
+      inset: 0;
+      background: rgb(255 255 255 / 0.85);
+      animation: eclipse-sky 4s linear infinite;
+    }
+    .eclipse-sun {
+      position: absolute;
+      top: calc(30% + 100px);
+      left: 50%;
+      width: 60px;
+      height: 60px;
+      margin: -30px 0 0 -30px;
+      overflow: hidden;
+      border-radius: 50%;
+      background: var(--color-star-400, #ffd45f);
+      animation: eclipse-glow 4s linear infinite;
+    }
+    /* The moon */
+    .eclipse-sun::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -62px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--color-navy-950, #07112a);
+      animation: eclipse-moon 4s linear infinite;
+    }
+    /* The diamond ring: the last and first light at the rim */
+    .eclipse-sun::after {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: 52px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 6px 3px #fff;
+      opacity: 0;
+      animation: eclipse-diamond 4s linear infinite;
+    }
+    @keyframes eclipse-moon {
+      0% { left: -62px; }
+      40%, 60% { left: 0; }
+      100% { left: 62px; }
+    }
+    @keyframes eclipse-sky {
+      0%, 26%, 74%, 100% { background-color: rgb(255 255 255 / 0.85); }
+      40%, 60% { background-color: rgb(11 26 58 / 0.92); }
+    }
+    @keyframes eclipse-glow {
+      0%, 34%, 66%, 100% {
+        box-shadow: 0 0 22px 6px rgb(255 212 95 / 0.55);
+      }
+      41%, 59% {
+        box-shadow:
+          0 0 1px 2px rgb(255 255 255 / 0.95),
+          0 0 18px 6px rgb(230 236 255 / 0.75),
+          0 0 44px 14px rgb(157 178 214 / 0.35);
+      }
+    }
+    @keyframes eclipse-diamond {
+      0%, 35% { opacity: 0; left: 52px; }
+      39% { opacity: 1; left: 52px; }
+      43% { opacity: 0; left: 52px; }
+      43.1%, 56.9% { opacity: 0; left: -4px; }
+      61% { opacity: 1; left: -4px; }
+      65%, 100% { opacity: 0; left: -4px; }
+    }
+    /* 관측 모드 inverts the page, so a dark sky would flash bright red. */
+    :root[data-observation='on'] .eclipse-sky {
+      animation: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .eclipse-sky,
+      .eclipse-sun,
+      .eclipse-sun::after {
+        animation: none;
+      }
+      /* A still crescent */
+      .eclipse-sun::before {
+        animation: none;
+        left: -22px;
+      }
+    }
+
+    /*
+      Boot splash: the eclipse, drawn before the bundle loads. It fades in
+      only after 0.4s, so a quick (cached) boot never flashes it, and
+      index.jsx fades it out once the first route resolves.
+    */
+    #boot-splash {
+      opacity: 0;
+      animation: boot-splash-in 300ms ease-out 400ms forwards;
+    }
+    #boot-splash.is-done {
+      animation: none;
+      opacity: 0 !important;
+      transition: opacity 300ms ease-in;
+    }
+    @keyframes boot-splash-in {
+      to { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash { animation-duration: 1ms; }
+      #boot-splash.is-done { transition: none; }
+    }
+  </style>
 </head>
 
 <body>
   <noscript>
     You need to enable JavaScript to run this app.
   </noscript>
+  <div id="boot-splash" class="eclipse" role="status" aria-label="불러오는 중"><div class="eclipse-sky"></div><div class="eclipse-sun"></div></div>
   <div id="root"></div>
   <div id="full-screen-root"></div>
   <!--

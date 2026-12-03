@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalculatorRouteImport } from './routes/calculator'
 import { Route as EquipmentRouteRouteImport } from './routes/equipment/route'
+import { Route as OfficersRouteImport } from './routes/officers'
 import { Route as AdminUserRouteImport } from './routes/admin/user'
 import { Route as AlbumAlbum_idRouteImport } from './routes/album/$album_id'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as BoardBoard_idRouteImport } from './routes/board/$board_id'
+import { Route as ClubIndexRouteImport } from './routes/club/index'
+import { Route as ClubRulesRouteImport } from './routes/club/rules'
 import { Route as CommentsAllRouteImport } from './routes/comments/all'
 import { Route as DocumentDoc_idRouteImport } from './routes/document/$doc_id'
 import { Route as EquipmentIndexRouteImport } from './routes/equipment/index'
@@ -47,6 +50,11 @@ const EquipmentRouteRoute = EquipmentRouteRouteImport.update({
   path: '/equipment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OfficersRoute = OfficersRouteImport.update({
+  id: '/officers',
+  path: '/officers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUserRoute = AdminUserRouteImport.update({
   id: '/admin/user',
   path: '/admin/user',
@@ -70,6 +78,16 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
 const BoardBoard_idRoute = BoardBoard_idRouteImport.update({
   id: '/board/$board_id',
   path: '/board/$board_id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubIndexRoute = ClubIndexRouteImport.update({
+  id: '/club/',
+  path: '/club/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubRulesRoute = ClubRulesRouteImport.update({
+  id: '/club/rules',
+  path: '/club/rules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommentsAllRoute = CommentsAllRouteImport.update({
@@ -148,12 +166,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/equipment': typeof EquipmentRouteRouteWithChildren
   '/calculator': typeof CalculatorRoute
+  '/officers': typeof OfficersRoute
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
+  '/club/rules': typeof ClubRulesRoute
   '/comments/all': typeof CommentsAllRoute
   '/document/$doc_id': typeof DocumentDoc_idRoute
   '/equipment/rent': typeof EquipmentRentRoute
@@ -164,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/post/$post_id': typeof PostPost_idRoute
   '/posts/all': typeof PostsAllRoute
   '/userpage/$uuid': typeof UserpageUuidRoute
+  '/club/': typeof ClubIndexRoute
   '/equipment/': typeof EquipmentIndexRoute
   '/equipment/admin/fees': typeof EquipmentAdminFeesRoute
   '/equipment/admin/': typeof EquipmentAdminIndexRoute
@@ -171,11 +192,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calculator': typeof CalculatorRoute
+  '/officers': typeof OfficersRoute
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
+  '/club/rules': typeof ClubRulesRoute
   '/comments/all': typeof CommentsAllRoute
   '/document/$doc_id': typeof DocumentDoc_idRoute
   '/equipment/rent': typeof EquipmentRentRoute
@@ -186,6 +209,7 @@ export interface FileRoutesByTo {
   '/post/$post_id': typeof PostPost_idRoute
   '/posts/all': typeof PostsAllRoute
   '/userpage/$uuid': typeof UserpageUuidRoute
+  '/club': typeof ClubIndexRoute
   '/equipment': typeof EquipmentIndexRoute
   '/equipment/admin/fees': typeof EquipmentAdminFeesRoute
   '/equipment/admin': typeof EquipmentAdminIndexRoute
@@ -195,12 +219,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/equipment': typeof EquipmentRouteRouteWithChildren
   '/calculator': typeof CalculatorRoute
+  '/officers': typeof OfficersRoute
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
+  '/club/rules': typeof ClubRulesRoute
   '/comments/all': typeof CommentsAllRoute
   '/document/$doc_id': typeof DocumentDoc_idRoute
   '/equipment/rent': typeof EquipmentRentRoute
@@ -211,6 +237,7 @@ export interface FileRoutesById {
   '/post/$post_id': typeof PostPost_idRoute
   '/posts/all': typeof PostsAllRoute
   '/userpage/$uuid': typeof UserpageUuidRoute
+  '/club/': typeof ClubIndexRoute
   '/equipment/': typeof EquipmentIndexRoute
   '/equipment/admin/fees': typeof EquipmentAdminFeesRoute
   '/equipment/admin/': typeof EquipmentAdminIndexRoute
@@ -221,12 +248,14 @@ export interface FileRouteTypes {
     | '/'
     | '/equipment'
     | '/calculator'
+    | '/officers'
     | '/equipment/admin'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
+    | '/club/rules'
     | '/comments/all'
     | '/document/$doc_id'
     | '/equipment/rent'
@@ -237,6 +266,7 @@ export interface FileRouteTypes {
     | '/post/$post_id'
     | '/posts/all'
     | '/userpage/$uuid'
+    | '/club/'
     | '/equipment/'
     | '/equipment/admin/fees'
     | '/equipment/admin/'
@@ -244,11 +274,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/calculator'
+    | '/officers'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
+    | '/club/rules'
     | '/comments/all'
     | '/document/$doc_id'
     | '/equipment/rent'
@@ -259,6 +291,7 @@ export interface FileRouteTypes {
     | '/post/$post_id'
     | '/posts/all'
     | '/userpage/$uuid'
+    | '/club'
     | '/equipment'
     | '/equipment/admin/fees'
     | '/equipment/admin'
@@ -267,12 +300,14 @@ export interface FileRouteTypes {
     | '/'
     | '/equipment'
     | '/calculator'
+    | '/officers'
     | '/equipment/admin'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
+    | '/club/rules'
     | '/comments/all'
     | '/document/$doc_id'
     | '/equipment/rent'
@@ -283,6 +318,7 @@ export interface FileRouteTypes {
     | '/post/$post_id'
     | '/posts/all'
     | '/userpage/$uuid'
+    | '/club/'
     | '/equipment/'
     | '/equipment/admin/fees'
     | '/equipment/admin/'
@@ -292,11 +328,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EquipmentRouteRoute: typeof EquipmentRouteRouteWithChildren
   CalculatorRoute: typeof CalculatorRoute
+  OfficersRoute: typeof OfficersRoute
   AdminUserRoute: typeof AdminUserRoute
   AlbumAlbum_idRoute: typeof AlbumAlbum_idRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
   BoardBoard_idRoute: typeof BoardBoard_idRoute
+  ClubRulesRoute: typeof ClubRulesRoute
   CommentsAllRoute: typeof CommentsAllRoute
   DocumentDoc_idRoute: typeof DocumentDoc_idRoute
   ExhibitPhotoExhibitPhoto_idRoute: typeof ExhibitPhotoExhibitPhoto_idRoute
@@ -306,6 +344,7 @@ export interface RootRouteChildren {
   PostPost_idRoute: typeof PostPost_idRoute
   PostsAllRoute: typeof PostsAllRoute
   UserpageUuidRoute: typeof UserpageUuidRoute
+  ClubIndexRoute: typeof ClubIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -329,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/equipment'
       fullPath: '/equipment'
       preLoaderRoute: typeof EquipmentRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/officers': {
+      id: '/officers'
+      path: '/officers'
+      fullPath: '/officers'
+      preLoaderRoute: typeof OfficersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/user': {
@@ -364,6 +410,20 @@ declare module '@tanstack/react-router' {
       path: '/board/$board_id'
       fullPath: '/board/$board_id'
       preLoaderRoute: typeof BoardBoard_idRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/club/': {
+      id: '/club/'
+      path: '/club'
+      fullPath: '/club/'
+      preLoaderRoute: typeof ClubIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/club/rules': {
+      id: '/club/rules'
+      path: '/club/rules'
+      fullPath: '/club/rules'
+      preLoaderRoute: typeof ClubRulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comments/all': {
@@ -500,11 +560,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EquipmentRouteRoute: EquipmentRouteRouteWithChildren,
   CalculatorRoute: CalculatorRoute,
+  OfficersRoute: OfficersRoute,
   AdminUserRoute: AdminUserRoute,
   AlbumAlbum_idRoute: AlbumAlbum_idRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
   BoardBoard_idRoute: BoardBoard_idRoute,
+  ClubRulesRoute: ClubRulesRoute,
   CommentsAllRoute: CommentsAllRoute,
   DocumentDoc_idRoute: DocumentDoc_idRoute,
   ExhibitPhotoExhibitPhoto_idRoute: ExhibitPhotoExhibitPhoto_idRoute,
@@ -514,6 +576,7 @@ const rootRouteChildren: RootRouteChildren = {
   PostPost_idRoute: PostPost_idRoute,
   PostsAllRoute: PostsAllRoute,
   UserpageUuidRoute: UserpageUuidRoute,
+  ClubIndexRoute: ClubIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
