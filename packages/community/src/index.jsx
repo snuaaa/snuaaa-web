@@ -22,6 +22,21 @@ if (IS_PROD) {
   gtag('config', 'UA-154430849-1');
 }
 
+// Fade out the boot splash (index.html) once the first route has loaded.
+// From then on the router's own pending screen (Common/Loading) takes over.
+const unsubscribeSplash = router.subscribe('onResolved', () => {
+  unsubscribeSplash();
+  const splash = document.getElementById('boot-splash');
+  if (!splash) return;
+  // Not shown yet (a quick boot): drop it without a fade.
+  if (getComputedStyle(splash).opacity === '0') {
+    splash.remove();
+    return;
+  }
+  splash.classList.add('is-done');
+  splash.addEventListener('animationend', () => splash.remove());
+});
+
 const container = document.getElementById('root');
 const root = createRoot(container); // createRoot(container!) if you use TypeScript
 // 라우트 beforeLoad/pending/error 컴포넌트에서도 쿼리를 쓸 수 있도록 라우터 바깥에 둔다.

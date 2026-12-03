@@ -28,12 +28,69 @@
       }
     } catch (e) {}
   </script>
+  <!--
+    Boot splash: the eclipse from components/Common/Loading.tsx, drawn before
+    the bundle loads. It fades in only after 0.4s, so a quick (cached) boot
+    never flashes it, and index.jsx fades it out once the first route resolves.
+  -->
+  <style>
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      padding-top: 100px;
+      background: #fff;
+      pointer-events: none;
+      opacity: 0;
+      animation: boot-splash-in 300ms ease-out 400ms forwards;
+    }
+    #boot-splash.is-done {
+      animation: boot-splash-out 300ms ease-in forwards;
+    }
+    #boot-splash .sun {
+      position: relative;
+      top: 30%;
+      width: 60px;
+      height: 60px;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 50%;
+      background: #f5c542;
+      box-shadow: 0 0 50px 10px #fff;
+    }
+    #boot-splash .sun::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      animation: boot-eclipse 2.4s ease-in-out infinite;
+    }
+    @keyframes boot-splash-in {
+      to { opacity: 1; }
+    }
+    @keyframes boot-splash-out {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    @keyframes boot-eclipse {
+      0% { left: -48px; background-color: rgb(30 30 30 / 0.15); }
+      50% { left: 0; background-color: rgb(30 30 30 / 0.85); }
+      100% { left: 48px; background-color: rgb(30 30 30 / 0.15); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash, #boot-splash.is-done { animation-duration: 1ms; }
+      #boot-splash .sun::before { animation: none; }
+    }
+  </style>
 </head>
 
 <body>
   <noscript>
     You need to enable JavaScript to run this app.
   </noscript>
+  <div id="boot-splash" role="status" aria-label="불러오는 중"><div class="sun"></div></div>
   <div id="root"></div>
   <div id="full-screen-root"></div>
   <!--

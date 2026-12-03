@@ -201,21 +201,24 @@
   /* AAA 별자리 (AaaConstellation): stars come out, then the lines draw */
   --animate-star-in: star-in 700ms ease-out both;
   --animate-constellation-draw: constellation-draw 2.4s ease-in-out both;
-  /* Loading cover (Common/Loading): a shadow passes over the sun */
-  --animate-eclipse: eclipse 3s ease-in-out infinite;
+  /* Loading cover (Common/Loading) and the boot splash in index.html:
+     a shadow passes over the sun */
+  --animate-eclipse: eclipse 2.4s ease-in-out infinite;
 
+  /* Starts at the sun's edge, so the shadow bites in as soon as it shows.
+     Keep in step with the boot splash in index.html. */
   @keyframes eclipse {
     0% {
-      left: -200px;
-      background-color: rgb(255 255 255 / 0.1);
+      left: -48px;
+      background-color: rgb(30 30 30 / 0.15);
     }
     50% {
       left: 0;
-      background-color: rgb(30 30 30 / 0.8);
+      background-color: rgb(30 30 30 / 0.85);
     }
     100% {
-      left: 200px;
-      background-color: rgb(255 255 255 / 0.1);
+      left: 48px;
+      background-color: rgb(30 30 30 / 0.15);
     }
   }
   @keyframes fade-in {
