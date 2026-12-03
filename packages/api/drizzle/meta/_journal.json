@@ -43,6 +43,13 @@
       "when": 1796109803917,
       "tag": "0005_protect_member_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796289208579,
+      "tag": "0006_add_user_course",
+      "breakpoints": true
     }
   ]
 }

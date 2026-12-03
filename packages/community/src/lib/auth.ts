@@ -6,7 +6,7 @@ import {
   sessionQueryOptions,
 } from '~/hooks/queries/useAuthQueries';
 
-export const PUBLIC_PATHS = ['/auth/login', '/auth/signup'];
+export const PUBLIC_PATHS = ['/auth/login', '/auth/signup', '/auth/join'];
 
 // 라우트 beforeLoad에서 사용한다. 캐시가 신선하면(5분) 서버를 다시 부르지 않는다.
 export async function loadSession(): Promise<Session | null> {
