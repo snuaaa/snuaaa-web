@@ -1,0 +1,122 @@
+import { test, expect } from './fixtures';
+import { API_ORIGIN } from '../playwright.config';
+import type { Page } from '@playwright/test';
+
+const textbox = (page: Page, name: string) =>
+  page.getByRole('textbox', { name, exact: true });
+
+/** Answers the join endpoints, which run without a token. */
+async function mockJoin(page: Page, { open = true } = {}) {
+  const joins: Record<string, unknown>[] = [];
+  await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
+    route.fulfill({ status: 200, json: { success: true } }),
+  );
+  await page.route(`${API_ORIGIN}/api/auth/join`, async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        json: {
+          success: true,
+          open,
+          fee: 25000,
+          account: '신한은행 110-000-000000 (예금주 SNUAAA)',
+        },
+      });
+    }
+    const body = request.postDataJSON();
+    joins.push(body);
+    if (body.code !== '3417') {
+      return route.fulfill({
+        status: 400,
+        json: {
+          success: false,
+          error: 'BAD_REQUEST',
+          message: 'code is not correct',
+          code: 2002,
+        },
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      json: {
+        success: true,
+        member: { aaa_no: '26AAA-001', nickname: '26홍길동', grade: 8 },
+      },
+    });
+  });
+  return joins;
+}
+
+test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝난다', async ({
+  page,
+}) => {
+  const joins = await mockJoin(page);
+  await page.goto('/auth/login');
+  await page
+    .getByRole('link', { name: '신입생 가입' })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL('/auth/join');
+
+  await textbox(page, '이름').fill('홍길동');
+  await page.getByRole('radio', { name: '학부' }).click();
+  await textbox(page, '입학년도').fill('2026');
+  await textbox(page, '학과').fill('물리천문학부');
+  await textbox(page, 'SNU 메일').fill('hong');
+  await textbox(page, '휴대폰').fill('010-1234-5678');
+  await page.getByRole('button', { name: '다음' }).click();
+
+  await textbox(page, '아이디').fill('newbie');
+  await textbox(page, '비밀번호').fill('secret1234');
+  await textbox(page, '비밀번호 확인').fill('secret1234');
+  await page.getByRole('button', { name: '다음' }).click();
+
+  // The account shows only after both consents.
+  await expect(page.getByText('25,000원')).toBeHidden();
+  await expect(page.getByRole('button', { name: '확인' })).toBeDisabled();
+  await page.getByLabel('위 내용에 동의해요').check();
+  await page.getByLabel('가입 후 자기소개서를 쓸게요').check();
+  await expect(page.getByText('25,000원')).toBeVisible();
+  await expect(
+    page.getByText('신한은행 110-000-000000 (예금주 SNUAAA)'),
+  ).toBeVisible();
+  await expect(page.getByText('신입 홍길동 26')).toBeVisible();
+
+  await page.getByLabel('코드').fill('1111');
+  await page.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByText('코드가 맞지 않아요')).toBeVisible();
+
+  await page.getByLabel('코드').fill('3417');
+  await page.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByText('가입을 환영해요!')).toBeVisible();
+  await expect(page.getByText('26AAA-001')).toBeVisible();
+
+  expect(joins).toHaveLength(2);
+  expect(joins[1]).toEqual({
+    name: '홍길동',
+    course: '학부',
+    entranceYear: '2026',
+    major: '물리천문학부',
+    emailId: 'hong',
+    mobile: '010-1234-5678',
+    id: 'newbie',
+    password: 'secret1234',
+    passwordCf: 'secret1234',
+    agreePrivacy: true,
+    agreeIntroduction: true,
+    code: '3417',
+  });
+});
+
+test('가입 기간이 아니면 신입생 가입을 받지 않는다고 알린다', async ({
+  page,
+}) => {
+  await mockJoin(page, { open: false });
+  await page.goto('/auth/join');
+
+  await expect(
+    page.getByText('지금은 신입생 가입을 받지 않아요'),
+  ).toBeVisible();
+  await expect(textbox(page, '이름')).toHaveCount(0);
+});

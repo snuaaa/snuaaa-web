@@ -15,6 +15,7 @@ import { Route as EquipmentRouteRouteImport } from './routes/equipment/route'
 import { Route as OfficersRouteImport } from './routes/officers'
 import { Route as AdminUserRouteImport } from './routes/admin/user'
 import { Route as AlbumAlbum_idRouteImport } from './routes/album/$album_id'
+import { Route as AuthJoinRouteImport } from './routes/auth/join'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as BoardBoard_idRouteImport } from './routes/board/$board_id'
@@ -63,6 +64,11 @@ const AdminUserRoute = AdminUserRouteImport.update({
 const AlbumAlbum_idRoute = AlbumAlbum_idRouteImport.update({
   id: '/album/$album_id',
   path: '/album/$album_id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthJoinRoute = AuthJoinRouteImport.update({
+  id: '/auth/join',
+  path: '/auth/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
+  '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/officers': typeof OfficersRoute
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
+  '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
+  '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/signup': typeof AuthSignupRoute
   '/board/$board_id': typeof BoardBoard_idRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/equipment/admin'
     | '/admin/user'
     | '/album/$album_id'
+    | '/auth/join'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/officers'
     | '/admin/user'
     | '/album/$album_id'
+    | '/auth/join'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/equipment/admin'
     | '/admin/user'
     | '/album/$album_id'
+    | '/auth/join'
     | '/auth/login'
     | '/auth/signup'
     | '/board/$board_id'
@@ -331,6 +343,7 @@ export interface RootRouteChildren {
   OfficersRoute: typeof OfficersRoute
   AdminUserRoute: typeof AdminUserRoute
   AlbumAlbum_idRoute: typeof AlbumAlbum_idRoute
+  AuthJoinRoute: typeof AuthJoinRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
   BoardBoard_idRoute: typeof BoardBoard_idRoute
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       path: '/album/$album_id'
       fullPath: '/album/$album_id'
       preLoaderRoute: typeof AlbumAlbum_idRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/join': {
+      id: '/auth/join'
+      path: '/auth/join'
+      fullPath: '/auth/join'
+      preLoaderRoute: typeof AuthJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/login': {
@@ -563,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   OfficersRoute: OfficersRoute,
   AdminUserRoute: AdminUserRoute,
   AlbumAlbum_idRoute: AlbumAlbum_idRoute,
+  AuthJoinRoute: AuthJoinRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
   BoardBoard_idRoute: BoardBoard_idRoute,
