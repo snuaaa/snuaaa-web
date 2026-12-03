@@ -1,73 +1,84 @@
 import { useState } from 'react';
-import { Phone } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { useMemberContact } from '~/hooks/queries/useUserQueries';
 
+const eyeButton =
+  'flex size-8 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-gray-100 hover:text-fg [&_svg]:size-[18px]';
+
 /**
- * 전화번호 on another member's profile, for 임원진 (grade 1–6 but 4). The
- * number is fetched only when the officer presses 보기, because the API
- * records every read; it is gone again once they leave the page.
+ * 전화번호 on another member's profile, for 임원진 (grade 1–6 but 4): a
+ * blurred number with an eye button, like a password field. The number is
+ * fetched only when the officer presses the eye, because the API records
+ * every read; hiding it again keeps it, and it is dropped once they leave
+ * the page.
  */
 export default function ContactRow({ userUuid }: { userUuid: string }) {
-  const [revealed, setRevealed] = useState(false);
-  const { data, isFetching, isError } = useMemberContact(userUuid, revealed);
-  const contact = data?.contact;
-  const mobile = contact?.mobile?.trim();
+  const [requested, setRequested] = useState(false);
+  const [shown, setShown] = useState(false);
+  const { data, isFetching, isError } = useMemberContact(userUuid, requested);
+  const mobile = data?.contact.mobile?.trim();
+
+  const show = () => {
+    setRequested(true);
+    setShown(true);
+  };
 
   let value;
-  if (!revealed) {
+  if (!shown || isFetching) {
     value = (
-      // A blurred stand-in number behind 보기, so the row reads as a hidden
-      // number. It isn't the member's: nothing is fetched until pressed.
-      <span className="relative inline-flex items-center">
+      <>
+        {/* A stand-in, not the member's number: nothing is fetched yet. */}
         <span
           aria-hidden
-          className="pointer-events-none font-semibold tabular-nums blur-[5px] select-none"
+          className="font-semibold tabular-nums blur-[5px] select-none"
         >
           010-0000-0000
         </span>
         <button
           type="button"
-          onClick={() => setRevealed(true)}
-          className="absolute inset-0 flex items-center justify-center"
+          onClick={show}
+          disabled={isFetching}
+          aria-label="전화번호 보기"
+          className={eyeButton}
         >
-          <span className="rounded-full border border-gray-200 bg-surface px-3 py-0.5 text-caption font-semibold text-navy-700 shadow-sm hover:bg-gray-50">
-            보기
-          </span>
+          <Eye aria-hidden />
         </button>
-      </span>
+      </>
     );
-  } else if (isFetching) {
-    value = <span className="text-fg-muted">불러오는 중…</span>;
-  } else if (isError || !contact) {
+  } else if (isError || !data) {
     value = <span className="text-danger">불러오지 못했어요</span>;
   } else {
     value = (
-      <span className="flex flex-col items-start gap-0.5">
+      <>
         {mobile ? (
           <a
             href={`tel:${mobile.replace(/[^0-9+]/g, '')}`}
-            className="inline-flex items-center gap-1 font-semibold tabular-nums"
+            className="font-semibold tabular-nums"
           >
-            <Phone className="size-3.5 text-fg-muted" aria-hidden />
             {mobile}
           </a>
         ) : (
           <span className="text-fg-muted">등록된 번호가 없어요</span>
         )}
-        {!contact.privacy_agreed_at && (
-          <span className="text-caption text-fg-muted">
-            가입할 때 공개 동의를 받기 전 회원이에요
-          </span>
-        )}
-      </span>
+        <button
+          type="button"
+          onClick={() => setShown(false)}
+          aria-label="전화번호 숨기기"
+          className={eyeButton}
+        >
+          <EyeOff aria-hidden />
+        </button>
+      </>
     );
   }
 
   return (
-    <div className="flex gap-3 border-b border-gray-100 py-2.5 text-sm md:py-3">
+    <div className="flex items-center gap-3 border-b border-gray-100 py-1 text-sm md:py-1.5">
       <dt className="w-20 shrink-0 text-fg-muted">전화번호</dt>
-      <dd className="min-w-0">{value}</dd>
+      <dd className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        {value}
+      </dd>
     </div>
   );
 }

@@ -66,7 +66,7 @@ test.describe('회원 전화번호', () => {
     });
 
     await page.goto('/userpage/other-uuid');
-    const show = page.getByRole('button', { name: '보기' });
+    const show = page.getByRole('button', { name: '전화번호 보기' });
     await expect(show).toBeVisible();
     // Every read is recorded by the API, so nothing is fetched until asked.
     expect(contactCalls).toEqual([]);
@@ -74,9 +74,13 @@ test.describe('회원 전화번호', () => {
     await show.click();
     const number = page.getByRole('link', { name: '010-1234-5678' });
     await expect(number).toHaveAttribute('href', 'tel:01012345678');
-    await expect(
-      page.getByText('가입할 때 공개 동의를 받기 전 회원이에요'),
-    ).toBeVisible();
+    expect(contactCalls).toHaveLength(1);
+
+    // Hiding and showing again reuses the number instead of reading it again.
+    await page.getByRole('button', { name: '전화번호 숨기기' }).click();
+    await expect(number).toHaveCount(0);
+    await show.click();
+    await expect(number).toBeVisible();
     expect(contactCalls).toHaveLength(1);
   });
 
