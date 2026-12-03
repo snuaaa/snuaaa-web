@@ -118,7 +118,7 @@ function BeltProgress({ step }: { step: number }) {
   );
 }
 
-const STEP_NAMES = ['나를 소개해요', '계정을 만들어요', '회비를 내요'];
+const STEP_NAMES = ['회원 정보', '계정', '회비'];
 
 /**
  * The top of each 신입생 가입 step: a strip of night sky with the back
@@ -191,11 +191,9 @@ export function JoinDoneStep({
           strokeWidth={3}
         />
         <div className="flex flex-col gap-2">
-          <h1 className="text-title">밤하늘에 새 별이 떴어요</h1>
+          <h1 className="text-title">가입이 끝났어요</h1>
           <p className="text-[15px] leading-relaxed text-navy-200 md:text-gray-700">
-            {nickname}님, AAA에 온 걸 환영해요.
-            <br />
-            맑은 밤, 관측에서 만나요.
+            {nickname}님, 환영해요.
           </p>
         </div>
         <dl className="grid w-full max-w-[280px] grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-navy-700 bg-navy-900/60 px-4 py-3.5 text-left text-label md:border-border md:bg-bg">
@@ -212,7 +210,7 @@ export function JoinDoneStep({
           </dd>
         </dl>
         <p className="text-caption text-navy-300 md:text-fg-muted">
-          동아리방에서 자기소개서 쓰는 것, 잊지 마세요!
+          동아리방에서 자기소개서를 써 주세요.
         </p>
       </div>
       <Button
