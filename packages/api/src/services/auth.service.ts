@@ -1,3 +1,4 @@
+import { encrypt } from '../utils/encryption';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { withTransaction } from '../db/transaction';
@@ -143,6 +144,8 @@ export type SignUpInput = {
   email?: string;
   mobile?: string;
   introduction?: string;
+  /** 'true' when the member agreed that 임원진 may read their mobile. */
+  agreePrivacy?: string;
 };
 
 /**
@@ -198,8 +201,9 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     col_no: input.schoolNum,
     major: input.major,
     email: input.email,
-    mobile: input.mobile,
+    mobile: encrypt(input.mobile),
     introduction: input.introduction,
+    privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
     profile_path: profileUrl,
     profile_url: profileUrl,
     grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,

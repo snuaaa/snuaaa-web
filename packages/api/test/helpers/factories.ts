@@ -28,7 +28,10 @@ type UserOverrides = Partial<
 > & {
   username?: string | null;
   email?: string;
-  aaa_no?: string;
+  mobile?: string;
+  major?: string;
+  aaa_no?: string | null;
+  deleted_at?: Date;
   login_at?: Date;
   /** Plain text; stored hashed, like signup. */
   password?: string;

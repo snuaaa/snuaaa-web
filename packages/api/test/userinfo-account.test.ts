@@ -8,7 +8,7 @@ import {
   DEFAULT_PASSWORD,
   type User,
 } from './helpers/factories';
-import { deletedAtOf, softDeleteUser } from './helpers/db';
+import { deletedAtOf, softDeleteUser, storedContactOf } from './helpers/db';
 
 /*
  * The account changes the web makes (`UserService`): the password change on
@@ -72,6 +72,22 @@ describe('PATCH /api/userinfo/password', () => {
     expect(response.body).toEqual({ success: true });
     expect((await logIn(user.id, NEW_PASSWORD)).status).toBe(200);
     expect((await logIn(user.id, DEFAULT_PASSWORD)).status).toBe(401);
+  });
+
+  it('clears the contact details of the member who leaves, and only theirs', async () => {
+    const user = await createUser();
+    const other = await createUser();
+
+    await api().delete('/api/userinfo').set('Authorization', bearer(user));
+
+    expect(await storedContactOf(user)).toMatchObject({
+      mobile: null,
+      email: null,
+    });
+    expect(await storedContactOf(other)).toMatchObject({
+      mobile: '010-0000-0000',
+      email: expect.any(String),
+    });
   });
 
   it.each([
