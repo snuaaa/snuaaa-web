@@ -17,17 +17,24 @@ export default function ContactRow({ userUuid }: { userUuid: string }) {
   let value;
   if (!revealed) {
     value = (
-      <span className="flex flex-col items-start gap-0.5">
+      // A blurred stand-in number behind 보기, so the row reads as a hidden
+      // number. It isn't the member's: nothing is fetched until pressed.
+      <span className="relative inline-flex items-center">
+        <span
+          aria-hidden
+          className="pointer-events-none font-semibold tabular-nums blur-[5px] select-none"
+        >
+          010-0000-0000
+        </span>
         <button
           type="button"
           onClick={() => setRevealed(true)}
-          className="font-semibold text-navy-700 underline-offset-2 hover:underline"
+          className="absolute inset-0 flex items-center justify-center"
         >
-          보기
+          <span className="rounded-full border border-gray-200 bg-surface px-3 py-0.5 text-caption font-semibold text-navy-700 shadow-sm hover:bg-gray-50">
+            보기
+          </span>
         </button>
-        <span className="text-caption text-fg-muted">
-          임원진만 볼 수 있고, 볼 때마다 기록이 남아요
-        </span>
       </span>
     );
   } else if (isFetching) {
