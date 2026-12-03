@@ -76,6 +76,17 @@ test.describe('회원 전화번호', () => {
     await expect(number).toHaveAttribute('href', 'tel:01012345678');
     expect(contactCalls).toHaveLength(1);
 
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: '전화번호 복사' }).click();
+    await expect(
+      page.getByRole('button', { name: '복사했어요' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      '010-1234-5678',
+    );
+
     // Hiding and showing again reuses the number instead of reading it again.
     await page.getByRole('button', { name: '전화번호 숨기기' }).click();
     await expect(number).toHaveCount(0);
