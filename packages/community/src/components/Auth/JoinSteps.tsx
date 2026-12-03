@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 
 import { Button, Chip, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
+import { JOIN_ACCOUNT, JOIN_FEE } from '~/constants/join';
 import { COURSES, type Course } from '~/services/AuthService';
 import { StepBody } from './SignupSteps';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
@@ -232,8 +233,6 @@ export function JoinPayStep({
   onSubmit,
   submitting,
   error,
-  fee,
-  account,
   depositor,
 }: {
   values: JoinPayValues;
@@ -241,8 +240,6 @@ export function JoinPayStep({
   onSubmit: () => void;
   submitting: boolean;
   error: string | null;
-  fee: number | null;
-  account: string | null;
   /** The name to send the fee under, e.g. 신입 홍길동 26. */
   depositor: string;
 }) {
@@ -328,21 +325,10 @@ export function JoinPayStep({
         )}
       >
         <p className="text-[15px] leading-relaxed">
-          회비{' '}
-          <strong>
-            {fee
-              ? `${fee.toLocaleString('ko-KR')}원`
-              : '금액은 임원에게 물어봐 주세요'}
-          </strong>
-          을 아래 계좌로 보내 주세요.
+          회비 <strong>{JOIN_FEE.toLocaleString('ko-KR')}원</strong>을 아래
+          계좌로 보내 주세요.
         </p>
-        {account ? (
-          <CopyRow label="동아리 계좌" value={account} />
-        ) : (
-          <p className="text-label font-normal text-gray-700">
-            계좌는 임원에게 물어봐 주세요.
-          </p>
-        )}
+        <CopyRow label="동아리 계좌" value={JOIN_ACCOUNT} />
         <CopyRow label="보내는 분 이름" value={depositor} />
         <p className="text-caption leading-normal text-gray-700">
           이체한 화면을 동아리 정회원에게 보여 주면, 정회원이 아래에 코드를

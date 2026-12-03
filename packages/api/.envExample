@@ -10,11 +10,8 @@ PII_ENCRYPTION_KEY=
 
 # 신입생 가입 (/auth/join). Joining is closed while JOIN_CODE is empty.
 # JOIN_CODE: what a member types after seeing the fee transfer (never sent to the web).
-# JOIN_FEE: the fee in won, e.g. 25000. JOIN_ACCOUNT: the club account as shown, e.g.
-# "신한은행 110-000-000000 (예금주 홍길동)".
+# The fee and the club account are in the web (packages/community/src/constants/join.ts).
 JOIN_CODE=
-JOIN_FEE=
-JOIN_ACCOUNT=
 
 # For Local Docker Container
 DB_HOST=host.docker.internal

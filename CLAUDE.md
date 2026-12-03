@@ -45,7 +45,7 @@ Each package has its own ESLint flat config (`eslint.config.*`) with Prettier (s
   - `POSTGRESQL_DATABASE`, `POSTGRESQL_USERNAME`, `POSTGRESQL_PASSWORD`, `DB_HOST`
   - `JWT_SECRET`, `PORT` (default 8080), `NODE_ENV`
   - `PII_ENCRYPTION_KEY`: 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt members' mobile numbers. The server refuses to start without it, and losing it loses every stored number, so keep a copy outside the server.
-  - `JOIN_CODE`, `JOIN_FEE`, `JOIN_ACCOUNT` (optional): the 신입생 가입 code, fee (in won) and club account. Joining is closed while `JOIN_CODE` is empty. Change them in the server's `.env` and restart.
+  - `JOIN_CODE` (optional): the 신입생 가입 code. Joining is closed while it is empty. Change it in the server's `.env` and restart. The fee and the club account are written in the web (`packages/community/src/constants/join.ts`).
   - `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`
 
   `NODE_ENV=develop` switches the CORS allow-list to the dev origins, which include localhost:3000.

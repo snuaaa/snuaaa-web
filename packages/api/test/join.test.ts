@@ -42,16 +42,11 @@ afterEach(() => {
 });
 
 describe('GET /api/auth/join', () => {
-  it('answers whether joining is open, the fee and the account, without the code', async () => {
+  it('answers whether joining is open, without the code', async () => {
     const response = await api().get('/api/auth/join');
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      success: true,
-      open: true,
-      fee: 25000,
-      account: '테스트은행 000-00-000000 (예금주 SNUAAA)',
-    });
+    expect(response.body).toEqual({ success: true, open: true });
     expect(JSON.stringify(response.body)).not.toContain('3417');
   });
 

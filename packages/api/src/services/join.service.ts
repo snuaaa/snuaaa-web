@@ -13,8 +13,9 @@ import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
  * the next club number of the year, so a freshman who pays and leaves (or
  * never pays) takes no number and leaves no account.
  *
- * The code, the fee and the account are set on the server: `JOIN_CODE`
- * (joining is closed without it), `JOIN_FEE` and `JOIN_ACCOUNT`.
+ * The code is set on the server in `JOIN_CODE` (joining is closed without
+ * it). The fee and the club account are written in the web
+ * (`constants/join.ts`).
  */
 
 /** Joining is closed (no `JOIN_CODE`). */
@@ -43,14 +44,9 @@ const EMAIL_LOCAL = /^[A-Za-z0-9._%+-]{1,54}$/;
 const MAJOR_MAX_LENGTH = 32;
 const HASH_ROUNDS = 8;
 
-/** What the join form shows before the code: whether it is open, the fee, the account. */
+/** Whether joining is open, for the join form. */
 export function joinInfo() {
-  const fee = Number(process.env.JOIN_FEE);
-  return {
-    open: Boolean(process.env.JOIN_CODE),
-    fee: Number.isInteger(fee) && fee > 0 ? fee : null,
-    account: process.env.JOIN_ACCOUNT || null,
-  };
+  return { open: Boolean(process.env.JOIN_CODE) };
 }
 
 /** Compares in constant time, so the answer time says nothing of the code. */

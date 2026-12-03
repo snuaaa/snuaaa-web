@@ -194,8 +194,6 @@ function Join() {
           onSubmit={submit}
           submitting={submitting}
           error={error}
-          fee={joinInfo.data?.fee ?? null}
-          account={joinInfo.data?.account ?? null}
           depositor={`신입 ${info.name.trim()} ${info.entranceYear.slice(2)}`}
         />
       )}

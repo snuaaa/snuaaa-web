@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
 import type { Page } from '@playwright/test';
+import { JOIN_ACCOUNT } from '../src/constants/join';
 
 const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
@@ -16,12 +17,7 @@ async function mockJoin(page: Page, { open = true } = {}) {
     if (request.method() === 'GET') {
       return route.fulfill({
         status: 200,
-        json: {
-          success: true,
-          open,
-          fee: 25000,
-          account: '신한은행 110-000-000000 (예금주 SNUAAA)',
-        },
+        json: { success: true, open },
       });
     }
     const body = request.postDataJSON();
@@ -78,9 +74,7 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await page.getByLabel('위 내용에 동의해요').check();
   await page.getByLabel('가입 후 자기소개서를 쓸게요').check();
   await expect(page.getByText('25,000원')).toBeVisible();
-  await expect(
-    page.getByText('신한은행 110-000-000000 (예금주 SNUAAA)'),
-  ).toBeVisible();
+  await expect(page.getByText(JOIN_ACCOUNT)).toBeVisible();
   await expect(page.getByText('신입 홍길동 26')).toBeVisible();
 
   await page.getByLabel('코드').fill('1111');

@@ -41,8 +41,6 @@ export interface JoinRequest {
 export interface JoinInfo {
   /** False when the server has no join code: joining is closed. */
   open: boolean;
-  fee: number | null;
-  account: string | null;
 }
 
 export interface JoinedMember {
