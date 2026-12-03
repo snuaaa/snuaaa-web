@@ -69,8 +69,8 @@ export function JoinInfoStep({
     <StepBody
       title={
         <>
-          AAA 신입생 가입을
-          <br className="md:hidden" /> 환영해요
+          함께 별을 볼 준비,
+          <br className="md:hidden" /> 시작해 볼까요?
         </>
       }
       footer={
@@ -258,7 +258,7 @@ export function JoinPayStep({
 
   return (
     <StepBody
-      title="회비를 내고 가입을 마쳐요"
+      title="마지막 별 하나만 남았어요"
       footer={
         <>
           {error && (

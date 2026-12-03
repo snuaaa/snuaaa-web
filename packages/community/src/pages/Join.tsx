@@ -2,18 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 
-import AuthLayout, { StepHeader } from '~/components/Auth/AuthLayout';
+import AuthLayout from '~/components/Auth/AuthLayout';
+import { JoinDoneStep, JoinSkyHeader } from '~/components/Auth/JoinSky';
 import {
   JoinInfoStep,
   JoinPayStep,
   type JoinInfoValues,
   type JoinPayValues,
 } from '~/components/Auth/JoinSteps';
-import {
-  AccountStep,
-  DoneStep,
-  type AccountValues,
-} from '~/components/Auth/SignupSteps';
+import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
 import { Button } from '~/components/ui';
 import { useJoinInfo } from '~/hooks/queries/useAuthQueries';
 import useAuth from '~/hooks/useAuth';
@@ -133,7 +130,7 @@ function Join() {
   if (step === 'done' && joined) {
     return (
       <AuthLayout mobile="night">
-        <DoneStep
+        <JoinDoneStep
           nickname={joined.nickname}
           grade={joined.grade}
           aaaNo={joined.aaa_no}
@@ -149,7 +146,7 @@ function Join() {
   if (joinInfo.data && !joinInfo.data.open) {
     return (
       <AuthLayout mobile="plain">
-        <StepHeader step={1} total={1} onBack={back} />
+        <JoinSkyHeader onBack={back} />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-10 text-center">
           <h1 className="text-title">지금은 신입생 가입을 받지 않아요</h1>
           <p className="text-sm text-gray-700">
@@ -165,11 +162,7 @@ function Join() {
 
   return (
     <AuthLayout mobile="plain">
-      <StepHeader
-        step={STEPS.indexOf(step) + 1}
-        total={STEPS.length}
-        onBack={back}
-      />
+      <JoinSkyHeader step={STEPS.indexOf(step) + 1} onBack={back} />
       {step === 'info' && (
         <JoinInfoStep
           values={info}

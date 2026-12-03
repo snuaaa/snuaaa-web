@@ -83,7 +83,7 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
 
   await page.getByLabel('코드').fill('3417');
   await page.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByText('가입을 환영해요!')).toBeVisible();
+  await expect(page.getByText('밤하늘에 새 별이 떴어요')).toBeVisible();
   await expect(page.getByText('26AAA-001')).toBeVisible();
 
   expect(joins).toHaveLength(2);
