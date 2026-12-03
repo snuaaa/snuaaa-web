@@ -45,7 +45,9 @@
       animation: boot-splash-in 300ms ease-out 400ms forwards;
     }
     #boot-splash.is-done {
-      animation: boot-splash-out 300ms ease-in forwards;
+      animation: none;
+      opacity: 0 !important;
+      transition: opacity 300ms ease-in;
     }
     #boot-splash .sun {
       position: relative;
@@ -70,17 +72,14 @@
     @keyframes boot-splash-in {
       to { opacity: 1; }
     }
-    @keyframes boot-splash-out {
-      from { opacity: 1; }
-      to { opacity: 0; }
-    }
     @keyframes boot-eclipse {
       0% { left: -48px; background-color: rgb(30 30 30 / 0.15); }
       50% { left: 0; background-color: rgb(30 30 30 / 0.85); }
       100% { left: 48px; background-color: rgb(30 30 30 / 0.15); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #boot-splash, #boot-splash.is-done { animation-duration: 1ms; }
+      #boot-splash { animation-duration: 1ms; }
+      #boot-splash.is-done { transition: none; }
       #boot-splash .sun::before { animation: none; }
     }
   </style>

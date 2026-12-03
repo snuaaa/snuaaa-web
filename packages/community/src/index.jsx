@@ -29,12 +29,16 @@ const unsubscribeSplash = router.subscribe('onResolved', () => {
   const splash = document.getElementById('boot-splash');
   if (!splash) return;
   // Not shown yet (a quick boot): drop it without a fade.
-  if (getComputedStyle(splash).opacity === '0') {
+  const opacity = getComputedStyle(splash).opacity;
+  if (opacity === '0') {
     splash.remove();
     return;
   }
+  // Fade from wherever the fade-in is, and remove on a timer rather than on
+  // animationend, which a background tab may never fire.
+  splash.style.opacity = opacity;
   splash.classList.add('is-done');
-  splash.addEventListener('animationend', () => splash.remove());
+  setTimeout(() => splash.remove(), 300);
 });
 
 const container = document.getElementById('root');
