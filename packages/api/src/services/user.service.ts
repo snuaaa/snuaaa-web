@@ -1,20 +1,37 @@
-import { withTransaction } from '../db/transaction';
-import { AuthorizationError, BadRequestError, NotFoundError } from '../errors';
+import { randomUUID } from 'crypto';
+import { withTransaction, type Transaction } from '../db/transaction';
+import {
+  AuthorizationError,
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from '../errors';
+import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
+import { decrypt, encrypt } from '../utils/encryption';
 import type { Actor } from './types';
 
 /** Grades a member can hold. There is no grade 2; 1 is the most privileged. */
 export const USER_GRADES = [1, 3, 4, 5, 6, 7, 8, 9] as const;
 
-/** The least privileged grade that may change other members' grades. */
-export const GRADE_MANAGER_GRADE = 3;
-/** 현 회장 (목성) may change grades too, below their own: they appoint the
- *  임원진 (토성, 6) of their 기수. 전 회장 (화성, 4) may not. */
-export const PRESIDENT_GRADE = 5;
+/**
+ * The least privileged grade that may manage members: see the member list
+ * with contact details, change grades below their own, fix club numbers and
+ * read the grade log. That is 임원진 (토성, 6) and above, so officers can
+ * confirm 정회원 and new members themselves; 현 회장 (5) still appoints the
+ * 임원진, since nobody may set a grade at or above their own.
+ */
+export const MEMBER_MANAGER_GRADE = 6;
+/** 전 회장 (화성, 4) is not an officer any more, so may not manage members
+ *  (the web's `canManageUsers` hides 회원 관리 from them too). */
+const FORMER_PRESIDENT_GRADE = 4;
 
-/** Whether a member of `grade` may change other members' grades. */
+/** Whether a member of `grade` may manage members and change grades. */
 export const canChangeGrades = (grade: number) =>
-  grade <= GRADE_MANAGER_GRADE || grade === PRESIDENT_GRADE;
+  grade <= MEMBER_MANAGER_GRADE && grade !== FORMER_PRESIDENT_GRADE;
+
+/** The most members one bulk grade change may name. */
+export const MAX_BULK_GRADE_CHANGE = 200;
 
 /** A new member's grade, until they give a club number. */
 export const NEW_MEMBER_GRADE = 9;
@@ -72,51 +89,188 @@ export async function updateMyProfile(actor: Actor, input: ProfileInput) {
       : input.aaa_no
         ? MEMBER_GRADE
         : NEW_MEMBER_GRADE;
-  await users.updateProfile(actor._id, { ...input, nickname, grade });
+  await withTransaction(async (transaction) => {
+    await users.updateProfile(
+      actor._id,
+      { ...input, mobile: encrypt(input.mobile), nickname, grade },
+      transaction,
+    );
+    if (grade !== current.grade) {
+      await gradeLogs.insertMany(
+        [{ user_id: actor._id, from_grade: current.grade, to_grade: grade }],
+        { changed_by: actor._id, reason: 'profile' },
+        transaction,
+      );
+    }
+  });
+}
+
+function assertGradeExists(grade: number) {
+  if (!Number.isInteger(grade) || !USER_GRADES.includes(grade as never)) {
+    throw new BadRequestError('grade is not valid');
+  }
 }
 
 /**
- * Changes another member's grade. The actor must be grade 1–3 or 현 회장
- * (5), the target
+ * The actor's grade as stored now (the one in the token can be stale).
+ * Throws 404 when they left and 403 unless they may manage members.
+ */
+async function managerGradeOf(actor: Actor, transaction?: Transaction) {
+  const manager = await users.findGrade(actor._id, transaction);
+  if (!manager) {
+    throw new NotFoundError('user not found');
+  }
+  const grade = manager.grade ?? NEW_MEMBER_GRADE;
+  if (!canChangeGrades(grade)) {
+    throw new AuthorizationError(
+      'only grade 1-6, except 4, can manage members',
+    );
+  }
+  return grade;
+}
+
+/**
+ * Sets the grade of the locked members, after checking the actor may: every
+ * member must have a lower grade (a larger number) than the actor, and so
+ * must the new grade. Logs the members whose grade changed, as one batch
+ * when there are several. Answers how many changed.
+ */
+async function applyGrade(
+  actor: Actor,
+  managerGrade: number,
+  targets: { user_id: number; grade: number | null }[],
+  grade: number,
+  transaction: Transaction,
+) {
+  if (
+    targets.some((target) => (target.grade ?? NEW_MEMBER_GRADE) <= managerGrade)
+  ) {
+    throw new AuthorizationError(
+      "can only change members with a lower grade than one's own",
+    );
+  }
+  if (grade <= managerGrade) {
+    throw new AuthorizationError("can only set a grade lower than one's own");
+  }
+  const changes = targets
+    .filter((target) => target.grade !== grade)
+    .map((target) => ({
+      user_id: target.user_id,
+      from_grade: target.grade,
+      to_grade: grade,
+    }));
+  await users.setGrades(
+    changes.map((change) => change.user_id),
+    grade,
+    transaction,
+  );
+  await gradeLogs.insertMany(
+    changes,
+    {
+      changed_by: actor._id,
+      reason: 'manual',
+      batch_id: changes.length > 1 ? randomUUID() : undefined,
+    },
+    transaction,
+  );
+  return changes.length;
+}
+
+/**
+ * Changes another member's grade. The actor must be grade 1–6 but not 4, the
+ * target
  * must currently have a lower grade (a larger number) than the actor, and
- * the new grade must also be lower than the actor's. The actor's grade is
- * read from the database, since the one in the token can be stale.
+ * the new grade must also be lower than the actor's.
  */
 export async function changeGrade(
   actor: Actor,
   targetUuid: string,
   grade: number,
 ) {
-  if (!Number.isInteger(grade) || !USER_GRADES.includes(grade as never)) {
-    throw new BadRequestError('grade is not valid');
-  }
+  assertGradeExists(grade);
   await withTransaction(async (transaction) => {
-    const manager = await users.findGrade(actor._id, transaction);
-    if (!manager) {
-      throw new NotFoundError('user not found');
-    }
-    const managerGrade = manager.grade ?? NEW_MEMBER_GRADE;
-    if (!canChangeGrades(managerGrade)) {
-      throw new AuthorizationError('only grade 1-3 and 5 can change grades');
-    }
-    const target = await users.findGradeByUuid(targetUuid, transaction);
+    const managerGrade = await managerGradeOf(actor, transaction);
+    const [target] = await users.lockGradesByUuids([targetUuid], transaction);
     if (!target) {
       throw new NotFoundError('user not found');
     }
-    if ((target.grade ?? NEW_MEMBER_GRADE) <= managerGrade) {
-      throw new AuthorizationError(
-        "can only change members with a lower grade than one's own",
-      );
-    }
-    if (grade <= managerGrade) {
-      throw new AuthorizationError("can only set a grade lower than one's own");
-    }
-    await users.updateProfile(target.user_id, { grade }, transaction);
+    await applyGrade(actor, managerGrade, [target], grade, transaction);
   });
 }
 
-/** The least privileged grade that may see the member list. */
-const MEMBER_LIST_GRADE = 6;
+/**
+ * Changes the grade of many members at once, by the same rules as
+ * `changeGrade`. All or nothing: one unknown member is a 404 and one the
+ * actor may not change a 403, and then nobody changes. Answers how many
+ * members' grades changed (members already at the grade are left out).
+ */
+export async function changeGrades(
+  actor: Actor,
+  targetUuids: string[],
+  grade: number,
+) {
+  assertGradeExists(grade);
+  const uuids = [...new Set(targetUuids)];
+  if (uuids.length === 0 || uuids.length > MAX_BULK_GRADE_CHANGE) {
+    throw new BadRequestError(
+      `name 1-${MAX_BULK_GRADE_CHANGE} members at a time`,
+    );
+  }
+  return withTransaction(async (transaction) => {
+    const managerGrade = await managerGradeOf(actor, transaction);
+    const targets = await users.lockGradesByUuids(uuids, transaction);
+    if (targets.length !== uuids.length) {
+      throw new NotFoundError('user not found');
+    }
+    return applyGrade(actor, managerGrade, targets, grade, transaction);
+  });
+}
+
+/**
+ * Sets another member's club number (`aaa_no`), or clears it with null or
+ * an empty string, for grade 1–6 but 4. The number must look like `26AAA-001` (or
+ * `AAA26-001`) and no other member may have it; the nickname follows its
+ * generation. The grade stays: change it separately.
+ */
+export async function changeClubNumber(
+  actor: Actor,
+  targetUuid: string,
+  aaaNo: string | null,
+) {
+  const value = aaaNo?.trim() || null;
+  const generation = generationOf(value);
+  if (value !== null && !generation) {
+    throw new BadRequestError('aaa_no is not valid');
+  }
+  await withTransaction(async (transaction) => {
+    await managerGradeOf(actor, transaction);
+    await users.lockClubNumbers(transaction);
+    const target = await users.lockClubNumberByUuid(targetUuid, transaction);
+    if (!target) {
+      throw new NotFoundError('user not found');
+    }
+    if (
+      value !== null &&
+      (await users.isClubNumberTaken(value, target.user_id, transaction))
+    ) {
+      throw new ConflictError('aaa_no is already taken');
+    }
+    // A member without a name keeps their nickname.
+    const nickname =
+      typeof target.username === 'string'
+        ? nicknameOf(value, target.username)
+        : undefined;
+    if (nickname && nickname.length > NICKNAME_MAX_LENGTH) {
+      throw new BadRequestError('username is too long');
+    }
+    await users.updateProfile(
+      target.user_id,
+      { aaa_no: value, nickname },
+      transaction,
+    );
+  });
+}
+
 const MEMBERS_PER_PAGE = 20;
 const SEARCH_RESULT_COUNT = 5;
 
@@ -126,7 +280,7 @@ export async function retrieveMyInfo(actor: Actor) {
   if (!info) {
     throw new NotFoundError('id is not correct');
   }
-  return info;
+  return { ...info, mobile: decrypt(info.mobile) };
 }
 
 /** Another member's profile, or null for an unknown member. */
@@ -145,7 +299,7 @@ export type MemberListQuery = {
 
 /** A page of the members, and how many there are, for staff (grade 1–6). */
 export async function listMembers(actor: Actor, query: MemberListQuery) {
-  if (actor.grade > MEMBER_LIST_GRADE) {
+  if (actor.grade > MEMBER_MANAGER_GRADE) {
     throw new AuthorizationError();
   }
   const column =
@@ -168,4 +322,76 @@ export async function listMembers(actor: Actor, query: MemberListQuery) {
 /** The first few members whose name contains the text. */
 export async function searchMembers(name: string) {
   return users.searchByName(name, SEARCH_RESULT_COUNT);
+}
+
+export type StaffMemberListQuery = MemberListQuery & users.MemberFilter;
+
+/**
+ * A page of the members matching the filter, with their contact details,
+ * and how many match, for grade 1–6 but 4 (as stored now).
+ */
+export async function listMembersForStaff(
+  actor: Actor,
+  query: StaffMemberListQuery,
+) {
+  await managerGradeOf(actor);
+  const column =
+    query.sort && Object.hasOwn(users.MEMBER_SORT_COLUMNS, query.sort)
+      ? (query.sort as users.MemberSort)
+      : 'user_id';
+  const { rows, count } = await users.listForStaff(
+    {
+      grades: query.grades,
+      generation: query.generation,
+      hasAaaNo: query.hasAaaNo,
+      text: query.text,
+    },
+    { column, ascending: query.order === 'ASC' },
+    { limit: query.limit ?? MEMBERS_PER_PAGE, offset: query.offset ?? 0 },
+  );
+  return { users: rows, count };
+}
+
+/**
+ * A page of grade changes, newest first, for grade 1–6 but 4. Only the member's
+ * when `userUuid` is given; an unknown member has none.
+ */
+export async function listGradeLogs(
+  actor: Actor,
+  query: { userUuid?: string; limit: number; offset: number },
+) {
+  await managerGradeOf(actor);
+  let userId: number | undefined;
+  if (query.userUuid !== undefined) {
+    const found = await users.findIdByUuid(query.userUuid);
+    if (found === null) {
+      return { logs: [], count: 0 };
+    }
+    userId = found;
+  }
+  const { rows, count } = await gradeLogs.list(
+    { userId },
+    { limit: query.limit, offset: query.offset },
+  );
+  return { logs: rows, count };
+}
+
+/**
+ * A member's mobile number, decrypted, for grade 1–6 but 4, and when the
+ * member agreed to share it (null for members who joined before the
+ * consent). Throws 404 for an unknown member.
+ */
+export async function retrieveContact(actor: Actor, userUuid: string) {
+  await managerGradeOf(actor);
+  const contact = await users.findContactByUuid(userUuid);
+  if (!contact) {
+    throw new NotFoundError('user not found');
+  }
+  return {
+    user_uuid: contact.user_uuid,
+    username: contact.username,
+    nickname: contact.nickname,
+    mobile: decrypt(contact.mobile),
+    privacy_agreed_at: contact.privacy_agreed_at,
+  };
 }

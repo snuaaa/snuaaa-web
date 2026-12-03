@@ -8,6 +8,7 @@ import {
   deleteUser,
   loginHistoryOf,
   softDeleteUser,
+  storedContactOf,
   usersWithLoginId,
 } from './helpers/db';
 import { bearer, createUser, DEFAULT_PASSWORD } from './helpers/factories';
@@ -411,7 +412,8 @@ describe('POST /api/auth/signup', () => {
         col_no: '23',
         major: '물리천문학부',
         email: 'hong@example.com',
-        mobile: '010-1234-5678',
+        // Encrypted; GET /api/userinfo answers it decrypted.
+        mobile: expect.stringMatching(/^v1:/),
         introduction: '안녕하세요',
         grade: 8,
         level: 0,
@@ -429,6 +431,41 @@ describe('POST /api/auth/signup', () => {
       .send({ id: 'newbie', password: 'secret12' });
     expect(login.status).toBe(200);
   });
+
+  it('stores the mobile number encrypted, and answers it decrypted to the member', async () => {
+    await signUp(signupForm());
+    const [stored] = await usersWithLoginId('newbie');
+    expect(stored.mobile).not.toContain('1234');
+
+    const login = await api()
+      .post('/api/auth/login')
+      .send({ id: 'newbie', password: 'secret12' });
+    const own = await api()
+      .get('/api/userinfo')
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(own.body.userInfo.mobile).toBe('010-1234-5678');
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    [undefined, false],
+  ])(
+    'records the privacy consent when agreePrivacy is %j',
+    async (agreePrivacy, agreed) => {
+      const form: Record<string, string> = signupForm();
+      if (agreePrivacy !== undefined) form.agreePrivacy = agreePrivacy;
+
+      await signUp(form);
+
+      const [stored] = await usersWithLoginId('newbie');
+      expect(
+        (await storedContactOf(stored as { user_id: number }))
+          .privacy_agreed_at instanceof Date,
+      ).toBe(agreed);
+    },
+  );
 
   it.each([
     ['AAA23-12', '23홍길동', 'AAA23-12', 8],

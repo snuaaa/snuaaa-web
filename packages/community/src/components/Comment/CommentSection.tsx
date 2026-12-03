@@ -473,9 +473,7 @@ export default function CommentSection({
   };
 
   return (
-    // Not a <section>: legacy SCSS styles bare section elements globally.
-    <div
-      role="region"
+    <section
       aria-labelledby="comments-title"
       className={cn('flex flex-col', className)}
     >
@@ -591,6 +589,6 @@ export default function CommentSection({
         loading={deleting}
         onConfirm={confirmDelete}
       />
-    </div>
+    </section>
   );
 }

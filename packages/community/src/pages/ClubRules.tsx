@@ -250,9 +250,7 @@ export default function ClubRules() {
             />
           ) : (
             shown.map(({ chapter, articles }) => (
-              // Not <section>: the legacy SCSS still styles bare sections.
-              <div
-                role="region"
+              <section
                 key={chapterId(chapter)}
                 id={chapterId(chapter)}
                 aria-label={chapterLabel(chapter)}
@@ -269,7 +267,7 @@ export default function ClubRules() {
                     query={query}
                   />
                 ))}
-              </div>
+              </section>
             ))
           )}
         </div>

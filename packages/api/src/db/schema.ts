@@ -70,7 +70,8 @@ export const user = pgTable('tb_user', {
   col_no: varchar('col_no', { length: 8 }),
   major: varchar('major', { length: 32 }),
   email: varchar('email', { length: 64 }),
-  mobile: varchar('mobile', { length: 16 }),
+  /** Encrypted with `utils/encryption.ts`; legacy rows may be plain. */
+  mobile: varchar('mobile', { length: 255 }),
   introduction: text('introduction'),
   grade: integer('grade'),
   level: integer('level'),
@@ -78,6 +79,8 @@ export const user = pgTable('tb_user', {
   profile_path: varchar('profile_path', { length: 256 }),
   profile_url: varchar('profile_url', { length: 256 }),
   login_at: timestamp('login_at', { withTimezone: true }),
+  /** When the member agreed that 임원진 may read their mobile number. */
+  privacy_agreed_at: timestamp('privacy_agreed_at', { withTimezone: true }),
   ...timestamps,
   deleted_at: timestamp('deleted_at', { withTimezone: true }),
 });
@@ -292,6 +295,35 @@ export const officerGeneration = pgTable('tb_officer_generation', {
     .notNull()
     .defaultNow(),
   updated_at: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Why a member's grade changed (`tb_grade_log.reason`). */
+export type GradeChangeReason =
+  /** A member of grade 1–6 changed it, alone or with others. */
+  | 'manual'
+  /** 회기 넘기기. */
+  | 'handover'
+  /** The member gave a club number on their own profile (9 → 8). */
+  | 'profile';
+
+/**
+ * Every change of a member's grade. `batch_id` groups the rows of one
+ * change of many members (a bulk change, 회기 넘기기).
+ */
+export const gradeLog = pgTable('tb_grade_log', {
+  id: serial('id').primaryKey(),
+  user_id: integer('user_id').notNull(),
+  /** Who made the change; null when no member did. */
+  changed_by: integer('changed_by'),
+  from_grade: integer('from_grade'),
+  to_grade: integer('to_grade').notNull(),
+  reason: varchar('reason', { length: 16 })
+    .$type<GradeChangeReason>()
+    .notNull(),
+  batch_id: uuid('batch_id'),
+  created_at: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 });

@@ -1,4 +1,4 @@
-import Loading from '~/components/Common/Loading';
+import { HomeSectionsSkeleton } from '~/components/Common/PageSkeletons';
 import {
   RecentAlbumsSection,
   RecentPhotosSection,
@@ -57,7 +57,7 @@ function Home() {
       </div>
 
       {!homeData ? (
-        <Loading />
+        <HomeSectionsSkeleton />
       ) : (
         <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-5 md:gap-7 md:px-6 md:py-7">
           <div className="md:hidden">

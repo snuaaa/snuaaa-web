@@ -40,13 +40,33 @@ describe('PATCH /api/user', () => {
       col_no: '23',
       major: 'Physics',
       email: 'hong@example.com',
-      mobile: '010-1234-5678',
+      mobile: expect.stringMatching(/^v1:/),
       introduction: 'Hello',
       grade: 8,
       level: 0,
       profile_path: '/profile/old.jpg',
       profile_url: 'https://bucket.example.com/profile.jpg',
     });
+  });
+
+  it('stores the mobile number encrypted, and answers it decrypted to the member', async () => {
+    const user = await createUser({ grade: 8 });
+
+    await edit(user, PROFILE);
+    const own = await api()
+      .get('/api/userinfo')
+      .set('Authorization', bearer(user));
+
+    expect((await profileOf(user)).mobile).not.toContain('5678');
+    expect(own.body.userInfo.mobile).toBe('010-1234-5678');
+  });
+
+  it('keeps an empty mobile number empty', async () => {
+    const user = await createUser({ grade: 8 });
+
+    await edit(user, { mobile: '' });
+
+    expect((await profileOf(user)).mobile).toBe('');
   });
 
   it.each([

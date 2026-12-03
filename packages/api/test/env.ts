@@ -12,6 +12,8 @@ export const testEnv = {
   POSTGRESQL_PASSWORD: process.env.TEST_POSTGRESQL_PASSWORD ?? 'postgres',
   DB_HOST: process.env.TEST_DB_HOST ?? 'localhost',
   JWT_SECRET: 'test-jwt-secret',
+  // 32 bytes in base64, for the mobile number encryption.
+  PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   AWS_REGION: 'ap-northeast-2',
   AWS_ACCESS_KEY_ID: 'test',
   AWS_SECRET_ACCESS_KEY: 'test',
