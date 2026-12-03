@@ -492,3 +492,12 @@ export async function storedContactOf(user: Pick<User, 'user_id'>) {
   );
   return row;
 }
+
+/** Who read the member's mobile number (`tb_contact_view_log`), oldest first. */
+export async function contactViewsOf(user: Pick<User, 'user_id'>) {
+  return query<{ viewed_by: number | null; created_at: Date }>(
+    `SELECT viewed_by, created_at FROM tb_contact_view_log
+      WHERE user_id = $1 ORDER BY id`,
+    [user.user_id],
+  );
+}

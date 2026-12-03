@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
 
+import { canManageUsers } from '~/components/Layout/constants';
 import { Avatar, BackButton, Button } from '~/components/ui';
+import useAuth from '~/hooks/useAuth';
 import { cn } from '~/lib/utils';
 import { User } from '~/services/types';
 import { gradeAssigner } from '~/utils/gradeAssigner';
+import ContactRow from './ContactRow';
 
 // Full class names so Tailwind can find them.
 const GRADE_DOTS: Record<number, string> = {
@@ -27,8 +30,11 @@ type ProfileCardProps = {
  * The navy profile band on mobile, the left card on desktop. Other members
  * don't see the email (docs/design.md, 이메일 비공개). 동아리 번호 and
  * 자기소개 get their own labeled rows so they read as profile facts.
+ * 임원진 can also reveal another member's 전화번호 (`ContactRow`).
  */
 export default function ProfileCard({ user, isMine }: ProfileCardProps) {
+  const { authInfo } = useAuth();
+  const showContact = !isMine && canManageUsers(authInfo.user.grade);
   const gradeName = gradeAssigner(user.grade);
   const rows = [
     user.aaa_no && { label: '동아리 번호', value: user.aaa_no },
@@ -110,6 +116,7 @@ export default function ProfileCard({ user, isMine }: ProfileCardProps) {
               <dd className="min-w-0 truncate">{row.value}</dd>
             </div>
           ))}
+          {showContact && <ContactRow userUuid={user.user_uuid} />}
           <div className="flex flex-col gap-1.5 py-3 text-sm md:pt-3.5">
             <dt className="text-fg-muted">자기소개</dt>
             <dd
