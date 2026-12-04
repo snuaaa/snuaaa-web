@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Eye, EyeOff } from 'lucide-react';
+import { Check, Copy, Eye, Phone } from 'lucide-react';
 
 import { useMemberContact } from '~/hooks/queries/useUserQueries';
 
@@ -9,23 +9,17 @@ const iconButton =
 /**
  * 전화번호 on another member's profile, for 임원진 (grade 1–6 but 4): a
  * blurred number that opens, with its eye, when pressed. Once shown, the
- * number calls and the buttons beside it copy it or hide it again.
+ * number is a call button, with a button beside it that copies it.
  *
  * The number is fetched only when the officer opens it, because the API
- * records every read; hiding and showing it again reuses it, and it is
- * dropped once they leave the page.
+ * records every read, and it is dropped once they leave the page.
  */
 export default function ContactRow({ userUuid }: { userUuid: string }) {
-  const [requested, setRequested] = useState(false);
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { data, isFetching, isError } = useMemberContact(userUuid, requested);
+  const { data, isFetching, isError } = useMemberContact(userUuid, shown);
   const mobile = data?.contact.mobile?.trim();
 
-  const show = () => {
-    setRequested(true);
-    setShown(true);
-  };
   const copy = async () => {
     if (!mobile) return;
     try {
@@ -42,7 +36,7 @@ export default function ContactRow({ userUuid }: { userUuid: string }) {
     value = (
       <button
         type="button"
-        onClick={show}
+        onClick={() => setShown(true)}
         disabled={isFetching}
         aria-label="전화번호 보기"
         className="-mx-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-fg-muted hover:bg-gray-50 hover:text-fg"
@@ -63,11 +57,13 @@ export default function ContactRow({ userUuid }: { userUuid: string }) {
     value = <span className="py-1.5 text-fg-muted">등록된 번호가 없어요</span>;
   } else {
     value = (
-      <span className="-mr-1.5 flex items-center">
+      <span className="flex items-center gap-0.5">
         <a
           href={`tel:${mobile.replace(/[^0-9+]/g, '')}`}
-          className="mr-0.5 font-semibold whitespace-nowrap tabular-nums underline-offset-2 hover:underline"
+          aria-label={`${mobile}에 전화 걸기`}
+          className="flex h-8 items-center gap-1 rounded-full border border-gray-200 bg-surface pr-2.5 pl-2 text-label font-semibold whitespace-nowrap tabular-nums shadow-sm hover:bg-gray-50"
         >
+          <Phone className="size-3.5 text-primary" aria-hidden />
           {mobile}
         </a>
         <button
@@ -81,14 +77,6 @@ export default function ContactRow({ userUuid }: { userUuid: string }) {
           ) : (
             <Copy aria-hidden />
           )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShown(false)}
-          aria-label="전화번호 숨기기"
-          className={iconButton}
-        >
-          <EyeOff aria-hidden />
         </button>
       </span>
     );

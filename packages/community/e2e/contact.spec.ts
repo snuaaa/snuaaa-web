@@ -72,7 +72,9 @@ test.describe('회원 전화번호', () => {
     expect(contactCalls).toEqual([]);
 
     await show.click();
-    const number = page.getByRole('link', { name: '010-1234-5678' });
+    const number = page.getByRole('link', {
+      name: '010-1234-5678에 전화 걸기',
+    });
     await expect(number).toHaveAttribute('href', 'tel:01012345678');
     expect(contactCalls).toHaveLength(1);
 
@@ -86,13 +88,6 @@ test.describe('회원 전화번호', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       '010-1234-5678',
     );
-
-    // Hiding and showing again reuses the number instead of reading it again.
-    await page.getByRole('button', { name: '전화번호 숨기기' }).click();
-    await expect(number).toHaveCount(0);
-    await show.click();
-    await expect(number).toBeVisible();
-    expect(contactCalls).toHaveLength(1);
   });
 
   for (const [who, grade] of [
