@@ -76,6 +76,7 @@ describe('GET /api/userinfo/:user_uuid', () => {
       success: true,
       userInfo: {
         user_id: member.user_id,
+        user_uuid: member.user_uuid,
         id: member.id,
         username: expect.any(String),
         nickname: '홍길동',

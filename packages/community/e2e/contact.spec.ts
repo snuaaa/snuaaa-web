@@ -2,9 +2,10 @@ import type { Page } from '@playwright/test';
 import { test, expect, setToken, VALID_TOKEN } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
 
+// Without `user_uuid`, as `GET /api/userinfo/:user_uuid` answered before it
+// was added, so the page must take the uuid from its URL.
 const other = {
   user_id: 7,
-  user_uuid: 'other-uuid',
   nickname: '26홍길동',
   username: '홍길동',
   grade: 8,
