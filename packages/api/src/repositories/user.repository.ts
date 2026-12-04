@@ -307,6 +307,7 @@ export async function findProfileByUuid(
   const [row] = await executor
     .select({
       user_id: user.user_id,
+      user_uuid: user.user_uuid,
       id: user.id,
       username: user.username,
       nickname: user.nickname,
