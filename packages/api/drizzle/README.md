@@ -30,6 +30,8 @@ This creates `drizzle/NNNN_add_user_nickname.sql` and updates the journal. Write
 
 Never edit a migration that has already been deployed. Add a new one instead.
 
+The dev database (and maybe prod) runs PostgreSQL older than 9.6, while the tests and a local DB run a current one. Write migrations that the old server accepts: for example, no `ADD COLUMN IF NOT EXISTS` (the migrator already runs each migration once). `test/migrations.test.ts` checks for the syntax that has broken a deploy before.
+
 ## Setting up a local DB
 
 Create an empty database on PostgreSQL 10 or later (16 recommended; the baseline uses `CREATE SEQUENCE ... AS integer`, which 9.x rejects), set the `POSTGRESQL_*` and `DB_HOST` variables in `packages/api/.env`, and either start the API or run `pnpm db:migrate`. The baseline creates every table.
