@@ -244,3 +244,14 @@ export type OfficerGeneration = {
 
 /** The body of `PUT officers/:generation`. */
 export type OfficerInput = Pick<OfficerGeneration, 'president' | 'roles'>;
+
+/** A member's mobile number, for 임원진 (`GET user/:uuid/contact`). */
+export type MemberContact = {
+  user_uuid: string;
+  username: string;
+  nickname: string;
+  /** Null or empty when the member gave none. */
+  mobile: string | null;
+  /** When the member agreed to share it; null for members who joined before the consent. */
+  privacy_agreed_at: string | null;
+};

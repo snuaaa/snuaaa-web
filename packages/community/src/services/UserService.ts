@@ -2,7 +2,7 @@ import { API } from './index';
 
 import { UsersSearchType } from '../types/SearchTypes';
 
-import { User } from './types';
+import { MemberContact, User } from './types';
 
 // TODO: 타입 개선 필요
 export type UpdateUserInfoRequest = {
@@ -61,6 +61,14 @@ const UserService = {
   /** Grade 1–3 and 현 회장 (5); see `canChangeGrade`. */
   updateUserGrade: function (user_uuid: string, grade: number) {
     return API.patch(`user/${user_uuid}/grade`, { grade });
+  },
+
+  /**
+   * A member's mobile number, for 임원진 (grade 1–6 but 4). The API records
+   * every call, so call it only when an officer asks to see the number.
+   */
+  retrieveContact: function (user_uuid: string) {
+    return API.get<{ contact: MemberContact }>(`user/${user_uuid}/contact`);
   },
 
   updatePassword: function (data: UpdatePasswordRequest) {

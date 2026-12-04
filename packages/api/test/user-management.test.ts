@@ -3,6 +3,7 @@ import { api } from './helpers/request';
 import { bearer, createUser, type User } from './helpers/factories';
 import { encryptPlainMobiles } from '../src/db/encryptMobiles';
 import {
+  contactViewsOf,
   countGradeLogs,
   gradeLogsOf,
   gradeOf,
@@ -689,6 +690,44 @@ describe('GET /api/user/:user_uuid/contact', () => {
 
     expect((await contact(officer, leaver.user_uuid)).status).toBe(404);
     expect((await contact(officer, 'nope')).status).toBe(404);
+    expect(await contactViewsOf(leaver)).toEqual([]);
+  });
+
+  it('records who read the number, each time', async () => {
+    const officer = await createUser({ grade: 6 });
+    const president = await createUser({ grade: 5 });
+    const member = await createUser({ mobile: '010-1234-5678' });
+
+    await contact(officer, member.user_uuid);
+    await contact(president, member.user_uuid);
+    await contact(officer, member.user_uuid);
+
+    expect(
+      (await contactViewsOf(member)).map((view) => view.viewed_by),
+    ).toEqual([officer.user_id, president.user_id, officer.user_id]);
+  });
+
+  it('records nothing when the reader may not see the number', async () => {
+    const member = await createUser({ mobile: '010-1234-5678' });
+
+    await contact(await createUser({ grade: 7 }), member.user_uuid);
+    await contact(await createUser({ grade: 4 }), member.user_uuid);
+
+    expect(await contactViewsOf(member)).toEqual([]);
+  });
+
+  it('answers 500 without the number when the read cannot be recorded', async () => {
+    const officer = await createUser({ grade: 6 });
+    const member = await createUser({ mobile: '010-1234-5678' });
+
+    const response = await withFailingWrites(
+      'tb_contact_view_log',
+      'INSERT',
+      () => contact(officer, member.user_uuid),
+    );
+
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(response.body)).not.toContain('010-1234-5678');
   });
 });
 

@@ -327,3 +327,16 @@ export const gradeLog = pgTable('tb_grade_log', {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * Every read of a member's mobile number by 임원진: whose (`user_id`), by
+ * whom (`viewed_by`, null when that row is gone) and when.
+ */
+export const contactViewLog = pgTable('tb_contact_view_log', {
+  id: serial('id').primaryKey(),
+  user_id: integer('user_id').notNull(),
+  viewed_by: integer('viewed_by'),
+  created_at: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
