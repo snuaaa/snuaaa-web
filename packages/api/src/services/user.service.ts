@@ -117,7 +117,14 @@ function assertGradeExists(grade: number) {
  * Throws 404 when they left and 403 unless they may manage members.
  */
 async function managerGradeOf(actor: Actor, transaction?: Transaction) {
-  const manager = await users.findGrade(actor._id, transaction);
+  return assertCanManage(await users.findGrade(actor._id, transaction));
+}
+
+/**
+ * The manager's grade, from their row read from the database. Throws 404
+ * when they left and 403 unless they may manage members.
+ */
+function assertCanManage(manager: { grade: number | null } | null) {
   if (!manager) {
     throw new NotFoundError('user not found');
   }
@@ -190,8 +197,15 @@ export async function changeGrade(
 ) {
   assertGradeExists(grade);
   await withTransaction(async (transaction) => {
-    const managerGrade = await managerGradeOf(actor, transaction);
-    const [target] = await users.lockGradesByUuids([targetUuid], transaction);
+    // Locked, so a concurrent change to the manager's or a target's grade
+    // can't slip in between the checks and the update.
+    const { manager, targets } = await users.lockGradesForChange(
+      actor._id,
+      [targetUuid],
+      transaction,
+    );
+    const managerGrade = assertCanManage(manager);
+    const [target] = targets;
     if (!target) {
       throw new NotFoundError('user not found');
     }
@@ -218,8 +232,12 @@ export async function changeGrades(
     );
   }
   return withTransaction(async (transaction) => {
-    const managerGrade = await managerGradeOf(actor, transaction);
-    const targets = await users.lockGradesByUuids(uuids, transaction);
+    const { manager, targets } = await users.lockGradesForChange(
+      actor._id,
+      uuids,
+      transaction,
+    );
+    const managerGrade = assertCanManage(manager);
     if (targets.length !== uuids.length) {
       throw new NotFoundError('user not found');
     }
