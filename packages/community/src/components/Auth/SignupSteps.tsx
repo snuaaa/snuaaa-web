@@ -37,7 +37,7 @@ export type InfoValues = {
 };
 
 /** The step's body, then its button: pinned to the bottom on mobile. */
-function StepBody({
+export function StepBody({
   title,
   children,
   footer,
@@ -550,11 +550,14 @@ function PrivacyConsent({
 export function DoneStep({
   nickname,
   grade,
+  aaaNo,
   loggedIn,
   onStart,
 }: {
   nickname: string;
   grade: number;
+  /** The club number the API gave, shown under the grade. */
+  aaaNo?: string;
   loggedIn: boolean;
   onStart: () => void;
 }) {
@@ -577,6 +580,12 @@ export function DoneStep({
           <GradeDot grade={grade} className="size-3.5" />
           {gradeAssigner(grade)} {grade}
         </span>
+        {aaaNo && (
+          <p className="text-sm text-navy-200 md:text-gray-700">
+            가입번호{' '}
+            <strong className="text-fg-on-brand md:text-fg">{aaaNo}</strong>
+          </p>
+        )}
       </div>
       <Button
         block

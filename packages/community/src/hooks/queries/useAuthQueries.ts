@@ -13,7 +13,16 @@ export type Session = {
 export const authKeys = {
   all: ['auth'] as const,
   session: () => [...authKeys.all, 'session'] as const,
+  joinInfo: () => [...authKeys.all, 'joinInfo'] as const,
 };
+
+/** 신입생 가입: whether joining is open, the fee and the club account. */
+export function useJoinInfo() {
+  return useQuery({
+    queryKey: authKeys.joinInfo(),
+    queryFn: AuthService.joinInfo,
+  });
+}
 
 // Query options
 // 로그인하지 않았거나 토큰이 만료(401)되면 null.
