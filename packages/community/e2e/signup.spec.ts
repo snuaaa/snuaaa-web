@@ -13,7 +13,7 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
     return route.fulfill({ status: 200, json: { success: true } });
   });
 
-  await page.goto('/auth/signup');
+  await page.goto('/auth/signup/member');
   await page.getByRole('button', { name: '확인했어요' }).click();
   await page
     .getByRole('textbox', { name: '아이디', exact: true })
@@ -46,4 +46,25 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
   await expect(page.getByText('가입을 환영해요!')).toBeVisible();
   expect(signups).toHaveLength(1);
   expect(signups[0]).toMatch(/name="agreePrivacy"\r\n\r\ntrue\r\n/);
+});
+
+test('회원가입은 신입생 가입과 기존 회원 가입 중에서 고른다', async ({
+  page,
+}) => {
+  await page.goto('/auth/login');
+  await page
+    .getByRole('link', { name: '회원가입' })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL('/auth/signup');
+  await expect(page.getByRole('link', { name: /신입생 가입/ })).toBeVisible();
+
+  await page.getByRole('link', { name: /기존 회원 가입/ }).click();
+  await expect(page).toHaveURL('/auth/signup/member');
+  await expect(page.getByRole('button', { name: '확인했어요' })).toBeVisible();
+
+  await page.getByRole('button', { name: '이전' }).click();
+  await expect(page).toHaveURL('/auth/signup');
+  await page.getByRole('link', { name: '로그인으로' }).click();
+  await expect(page).toHaveURL('/auth/login');
 });

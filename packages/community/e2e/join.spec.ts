@@ -50,9 +50,11 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   const joins = await mockJoin(page);
   await page.goto('/auth/login');
   await page
-    .getByRole('link', { name: '신입생 가입' })
+    .getByRole('link', { name: '회원가입' })
     .filter({ visible: true })
     .click();
+  await expect(page).toHaveURL('/auth/signup');
+  await page.getByRole('link', { name: /신입생 가입/ }).click();
   await expect(page).toHaveURL('/auth/join');
 
   await textbox(page, '이름').fill('홍길동');

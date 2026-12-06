@@ -173,15 +173,8 @@ function LogIn() {
 
         <div className="mt-5 flex items-center justify-center gap-3.5 text-sm md:hidden">
           <Link
-            to="/auth/join"
-            className="flex min-h-11 items-center font-semibold text-white"
-          >
-            신입생 가입
-          </Link>
-          <span className="h-3 w-px bg-info" aria-hidden />
-          <Link
             to="/auth/signup"
-            className="flex min-h-11 items-center text-fg-on-brand-muted"
+            className="flex min-h-11 items-center font-semibold text-white"
           >
             회원가입
           </Link>
@@ -196,11 +189,7 @@ function LogIn() {
         </div>
         <p className="mt-5 hidden justify-center gap-1.5 text-sm text-gray-700 md:flex">
           아직 회원이 아니신가요?
-          <Link to="/auth/join" className="font-bold text-navy-700">
-            신입생 가입
-          </Link>
-          <span aria-hidden>·</span>
-          <Link to="/auth/signup" className="text-gray-700">
+          <Link to="/auth/signup" className="font-bold text-navy-700">
             회원가입
           </Link>
         </p>

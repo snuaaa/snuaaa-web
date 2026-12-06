@@ -62,7 +62,7 @@ function SignUp() {
 
   const back = () => {
     const index = STEPS.indexOf(step);
-    if (index <= 0) navigate({ to: '/auth/login' });
+    if (index <= 0) navigate({ to: '/auth/signup' });
     else setStep(STEPS[index - 1]);
   };
 
