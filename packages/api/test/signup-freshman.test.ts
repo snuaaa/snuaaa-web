@@ -5,7 +5,7 @@ import { countUsers, signedUpMember, softDeleteUser } from './helpers/db';
 
 /*
  * 신입생 가입: the freshman signup (`/auth/signup/freshman` on the web). The account is
- * created only with the join code, with the next club number of the year.
+ * created only with the signup code, with the next club number of the year.
  */
 
 /** The last two digits of this year in Korea, as the API numbers members. */
@@ -35,13 +35,13 @@ const FORM = () => {
 const signUp = (body: Record<string, unknown>) =>
   api().post('/api/auth/signup/freshman').send(body);
 
-const joinCode = process.env.JOIN_CODE;
+const signupCode = process.env.FRESHMAN_SIGNUP_CODE;
 afterEach(() => {
-  process.env.JOIN_CODE = joinCode;
+  process.env.FRESHMAN_SIGNUP_CODE = signupCode;
 });
 
 describe('GET /api/auth/signup/freshman', () => {
-  it('answers whether joining is open, without the code', async () => {
+  it('answers whether 신입생 가입 is open, without the code', async () => {
     const response = await api().get('/api/auth/signup/freshman');
 
     expect(response.status).toBe(200);
@@ -49,8 +49,8 @@ describe('GET /api/auth/signup/freshman', () => {
     expect(JSON.stringify(response.body)).not.toContain('3417');
   });
 
-  it('answers closed without a join code on the server', async () => {
-    process.env.JOIN_CODE = '';
+  it('answers closed without a signup code on the server', async () => {
+    process.env.FRESHMAN_SIGNUP_CODE = '';
 
     const response = await api().get('/api/auth/signup/freshman');
 
@@ -103,7 +103,7 @@ describe('POST /api/auth/signup/freshman', () => {
     expect(response.body.member.aaa_no).toBe(`${YY}AAA-010`);
   });
 
-  it('gives freshmen joining at once different numbers, none skipped', async () => {
+  it('gives freshmen signing up at once different numbers, none skipped', async () => {
     const responses = await Promise.all(
       Array.from({ length: 5 }, () => signUp(FORM())),
     );
@@ -134,8 +134,8 @@ describe('POST /api/auth/signup/freshman', () => {
     expect((await signUp({ ...FORM(), code: ' 3417 ' })).status).toBe(200);
   });
 
-  it('answers 403 when joining is closed', async () => {
-    process.env.JOIN_CODE = '';
+  it('answers 403 when freshman signup is closed', async () => {
+    process.env.FRESHMAN_SIGNUP_CODE = '';
 
     const response = await signUp(FORM());
 
@@ -143,7 +143,7 @@ describe('POST /api/auth/signup/freshman', () => {
     expect(response.body).toEqual({
       success: false,
       error: 'FORBIDDEN',
-      message: 'joining is closed',
+      message: 'freshman signup is closed',
       code: 2001,
     });
     expect(await countUsers()).toBe(0);

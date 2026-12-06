@@ -14,7 +14,7 @@ export const testEnv = {
   JWT_SECRET: 'test-jwt-secret',
   // 32 bytes in base64, for the mobile number encryption.
   PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-  JOIN_CODE: '3417',
+  FRESHMAN_SIGNUP_CODE: '3417',
   AWS_REGION: 'ap-northeast-2',
   AWS_ACCESS_KEY_ID: 'test',
   AWS_SECRET_ACCESS_KEY: 'test',

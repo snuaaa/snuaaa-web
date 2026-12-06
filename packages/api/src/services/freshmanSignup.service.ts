@@ -8,20 +8,20 @@ import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
  * 신입생 가입 (`/auth/signup/freshman`): a freshman fills in the form, pays the fee to
- * the club account, and a member who checked the transfer types the join
+ * the club account, and a member who checked the transfer types the signup
  * code on their phone. Only then is the account created, as 해왕성 (8) with
  * the next club number of the year, so a freshman who pays and leaves (or
  * never pays) takes no number and leaves no account.
  *
- * The code is set on the server in `JOIN_CODE` (joining is closed without
+ * The code is set on the server in `FRESHMAN_SIGNUP_CODE` (freshman signup is closed without
  * it). The fee and the club account are written in the web
  * (`constants/signup.ts`).
  */
 
-/** Joining is closed (no `JOIN_CODE`). */
-export const JOIN_CLOSED_CODE = 2001;
-/** The join code is wrong. */
-export const WRONG_JOIN_CODE = 2002;
+/** 신입생 가입 is closed (no `FRESHMAN_SIGNUP_CODE`). */
+export const FRESHMAN_SIGNUP_CLOSED_CODE = 2001;
+/** The signup code is wrong. */
+export const WRONG_SIGNUP_CODE = 2002;
 /** The login id is taken. */
 export const LOGIN_ID_TAKEN_CODE = 2003;
 /** A member already has the email. */
@@ -41,9 +41,9 @@ const EMAIL_LOCAL = /^[A-Za-z0-9._%+-]{1,54}$/;
 const MAJOR_MAX_LENGTH = 32;
 const HASH_ROUNDS = 8;
 
-/** Whether joining is open, for the join form. */
+/** Whether 신입생 가입 is open, for the signup form. */
 export function freshmanSignupStatus() {
-  return { open: Boolean(process.env.JOIN_CODE) };
+  return { open: Boolean(process.env.FRESHMAN_SIGNUP_CODE) };
 }
 
 /** Compares in constant time, so the answer time says nothing of the code. */
@@ -105,29 +105,29 @@ function validate(input: FreshmanSignupInput) {
 }
 
 /**
- * Creates the freshman's account once the join code is right, as 해왕성 with
+ * Creates the freshman's account once the signup code is right, as 해왕성 with
  * the next club number of this year (`26AAA-001`, `26AAA-002`, ...).
  * Numbers are taken under the club number lock, from the largest given so
- * far (members who left included), so two freshmen joining at once get two
+ * far (members who left included), so two freshmen signing up at once get two
  * numbers and none is skipped. Answers the number and the nickname.
  *
- * Throws 403 when joining is closed, 400 for an invalid field or a wrong
+ * Throws 403 when freshman signup is closed, 400 for an invalid field or a wrong
  * code (code 2002), and 409 when the login id or the email is taken.
  */
 export async function signUpFreshman(
   input: FreshmanSignupInput,
   now = new Date(),
 ) {
-  const expected = process.env.JOIN_CODE;
+  const expected = process.env.FRESHMAN_SIGNUP_CODE;
   if (!expected) {
-    throw new AuthorizationError('joining is closed', {
-      code: JOIN_CLOSED_CODE,
+    throw new AuthorizationError('freshman signup is closed', {
+      code: FRESHMAN_SIGNUP_CLOSED_CODE,
     });
   }
   const fields = validate(input);
   if (!isJoinCode(input.code, expected)) {
     throw new BadRequestError('code is not correct', {
-      code: WRONG_JOIN_CODE,
+      code: WRONG_SIGNUP_CODE,
     });
   }
   const generation = currentGeneration(now);
