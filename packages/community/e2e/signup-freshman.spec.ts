@@ -1,18 +1,18 @@
 import { test, expect } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
 import type { Page } from '@playwright/test';
-import { JOIN_ACCOUNT_NUMBER, JOIN_BANK } from '../src/constants/join';
+import { CLUB_ACCOUNT_NUMBER, CLUB_BANK } from '../src/constants/signup';
 
 const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
 
-/** Answers the join endpoints, which run without a token. */
-async function mockJoin(page: Page, { open = true } = {}) {
-  const joins: Record<string, unknown>[] = [];
+/** Answers the freshman signup endpoints, which run without a token. */
+async function mockFreshmanSignup(page: Page, { open = true } = {}) {
+  const signups: Record<string, unknown>[] = [];
   await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
     route.fulfill({ status: 200, json: { success: true } }),
   );
-  await page.route(`${API_ORIGIN}/api/auth/join`, async (route) => {
+  await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
     const request = route.request();
     if (request.method() === 'GET') {
       return route.fulfill({
@@ -21,7 +21,7 @@ async function mockJoin(page: Page, { open = true } = {}) {
       });
     }
     const body = request.postDataJSON();
-    joins.push(body);
+    signups.push(body);
     if (body.code !== '3417') {
       return route.fulfill({
         status: 400,
@@ -41,13 +41,13 @@ async function mockJoin(page: Page, { open = true } = {}) {
       },
     });
   });
-  return joins;
+  return signups;
 }
 
 test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝난다', async ({
   page,
 }) => {
-  const joins = await mockJoin(page);
+  const signups = await mockFreshmanSignup(page);
   await page.goto('/auth/login');
   await page
     .getByRole('link', { name: '회원가입' })
@@ -55,7 +55,7 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     .click();
   await expect(page).toHaveURL('/auth/signup');
   await page.getByRole('link', { name: /신입생 가입/ }).click();
-  await expect(page).toHaveURL('/auth/join');
+  await expect(page).toHaveURL('/auth/signup/freshman');
 
   await textbox(page, '이름').fill('홍길동');
   await textbox(page, '입학년도').fill('2026');
@@ -76,12 +76,12 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await page.getByLabel('가입 후 자기소개서를 쓸게요').check();
   await expect(page.getByText('25,000원')).toBeVisible();
   await expect(
-    page.getByText(`${JOIN_BANK} ${JOIN_ACCOUNT_NUMBER}`),
+    page.getByText(`${CLUB_BANK} ${CLUB_ACCOUNT_NUMBER}`),
   ).toBeVisible();
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: '동아리 계좌 복사' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    JOIN_ACCOUNT_NUMBER,
+    CLUB_ACCOUNT_NUMBER,
   );
   await expect(page.getByText('신입 홍길동 26')).toBeVisible();
 
@@ -94,8 +94,8 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await expect(page.getByText('가입이 끝났어요')).toBeVisible();
   await expect(page.getByText('26AAA-001')).toBeVisible();
 
-  expect(joins).toHaveLength(2);
-  expect(joins[1]).toEqual({
+  expect(signups).toHaveLength(2);
+  expect(signups[1]).toEqual({
     name: '홍길동',
     entranceYear: '2026',
     major: '물리천문학부',
@@ -113,8 +113,8 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
 test('가입 기간이 아니면 신입생 가입을 받지 않는다고 알린다', async ({
   page,
 }) => {
-  await mockJoin(page, { open: false });
-  await page.goto('/auth/join');
+  await mockFreshmanSignup(page, { open: false });
+  await page.goto('/auth/signup/freshman');
 
   await expect(
     page.getByText('지금은 신입생 가입을 받지 않아요'),

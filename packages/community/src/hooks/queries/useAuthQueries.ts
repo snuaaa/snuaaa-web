@@ -13,14 +13,15 @@ export type Session = {
 export const authKeys = {
   all: ['auth'] as const,
   session: () => [...authKeys.all, 'session'] as const,
-  joinInfo: () => [...authKeys.all, 'joinInfo'] as const,
+  freshmanSignupStatus: () =>
+    [...authKeys.all, 'freshmanSignupStatus'] as const,
 };
 
-/** 신입생 가입: whether joining is open, the fee and the club account. */
-export function useJoinInfo() {
+/** 신입생 가입: whether the server takes freshmen now. */
+export function useFreshmanSignupStatus() {
   return useQuery({
-    queryKey: authKeys.joinInfo(),
-    queryFn: AuthService.joinInfo,
+    queryKey: authKeys.freshmanSignupStatus(),
+    queryFn: AuthService.freshmanSignupStatus,
   });
 }
 

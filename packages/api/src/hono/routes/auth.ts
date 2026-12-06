@@ -11,7 +11,10 @@ import {
   logIn,
   signUp,
 } from '../../services/auth.service';
-import { join, joinInfo } from '../../services/join.service';
+import {
+  freshmanSignupStatus,
+  signUpFreshman,
+} from '../../services/freshmanSignup.service';
 import { readFile } from './exhibition';
 
 /** Sets the token cookie the web reads, like Express's `res.cookie`. */
@@ -51,7 +54,7 @@ const signUpForm = signUpFields.extend({
 });
 
 // The service checks each field, so a missing one is a 400 with its name.
-const joinBody = z.object({
+const freshmanSignupBody = z.object({
   name: z.string().default(''),
   entranceYear: z.string().default(''),
   major: z.string().default(''),
@@ -69,17 +72,19 @@ const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
 
 /**
  * `/api/auth/...`: logging in (as a member or a guest), renewing the
- * session, signing up, and 신입생 가입 (`/join`). Only `/check` needs a token.
+ * session, signing up, and 신입생 가입 (`/signup/freshman`). Only `/check` needs a token.
  */
 export const authRoutes = new Hono<AuthEnvironment>()
-  .get('/join', (context) => context.json({ success: true, ...joinInfo() }))
+  .get('/signup/freshman', (context) =>
+    context.json({ success: true, ...freshmanSignupStatus() }),
+  )
   .post(
-    '/join',
-    zValidator('json', joinBody, validationHook),
+    '/signup/freshman',
+    zValidator('json', freshmanSignupBody, validationHook),
     async (context) =>
       context.json({
         success: true,
-        member: await join(context.req.valid('json')),
+        member: await signUpFreshman(context.req.valid('json')),
       }),
   )
   .get('/check', requireAuth, async (context) =>

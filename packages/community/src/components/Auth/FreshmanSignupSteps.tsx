@@ -3,15 +3,24 @@ import { Check, Copy } from 'lucide-react';
 
 import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
-import { JOIN_ACCOUNT_NUMBER, JOIN_BANK, JOIN_FEE } from '~/constants/join';
-import { StepBody } from './SignupSteps';
+import {
+  CLUB_ACCOUNT_NUMBER,
+  CLUB_BANK,
+  FRESHMAN_FEE,
+} from '~/constants/signup';
+import { CheckRow, PrivacyConsent, StepBody } from './SignupSteps';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
+
+/*
+ * 신입생 가입 (`/auth/signup/freshman`): 회원 정보 → 계정 (`AccountStep`)
+ * → 회비와 코드. The API gives the club number.
+ */
 
 export const SNU_EMAIL_DOMAIN = '@snu.ac.kr';
 const ENTRANCE_YEAR_PATTERN = /^[0-9]{4}$/;
 const EMAIL_ID_PATTERN = /^[A-Za-z0-9._%+-]{1,54}$/;
 
-export type JoinInfoValues = {
+export type FreshmanInfoValues = {
   name: string;
   entranceYear: string;
   major: string;
@@ -19,24 +28,24 @@ export type JoinInfoValues = {
   mobile: string;
 };
 
-export type JoinPayValues = {
+export type FreshmanPayValues = {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
 };
 
 /** 1 / 3: 이름, 입학년도, 학과, SNU 메일, 휴대폰. */
-export function JoinInfoStep({
+export function FreshmanInfoStep({
   values,
   onChange,
   onNext,
 }: {
-  values: JoinInfoValues;
-  onChange: (values: JoinInfoValues) => void;
+  values: FreshmanInfoValues;
+  onChange: (values: FreshmanInfoValues) => void;
   onNext: () => void;
 }) {
   const [submitted, setSubmitted] = useState(false);
-  const set = (patch: Partial<JoinInfoValues>) =>
+  const set = (patch: Partial<FreshmanInfoValues>) =>
     onChange({ ...values, ...patch });
   const errors = {
     name: !NAME_PATTERN.test(values.name.trim())
@@ -135,28 +144,6 @@ export function JoinInfoStep({
   );
 }
 
-function CheckRow({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: string;
-}) {
-  return (
-    <label className="flex items-center gap-2 text-sm">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-primary"
-      />
-      {children}
-    </label>
-  );
-}
-
 /** A value with a button that copies it, e.g. the account number. */
 function CopyRow({
   label,
@@ -203,7 +190,7 @@ function CopyRow({
  * 3 / 3: the consents, then (once both are checked) the fee and the club
  * account, and the code a member types after seeing the transfer.
  */
-export function JoinPayStep({
+export function FreshmanPayStep({
   values,
   onChange,
   onSubmit,
@@ -211,8 +198,8 @@ export function JoinPayStep({
   error,
   depositor,
 }: {
-  values: JoinPayValues;
-  onChange: (values: JoinPayValues) => void;
+  values: FreshmanPayValues;
+  onChange: (values: FreshmanPayValues) => void;
   onSubmit: () => void;
   submitting: boolean;
   error: string | null;
@@ -220,7 +207,7 @@ export function JoinPayStep({
   depositor: string;
 }) {
   const [submitted, setSubmitted] = useState(false);
-  const set = (patch: Partial<JoinPayValues>) =>
+  const set = (patch: Partial<FreshmanPayValues>) =>
     onChange({ ...values, ...patch });
   const agreed = values.agreePrivacy && values.agreeIntroduction;
   const codeError =
@@ -257,30 +244,11 @@ export function JoinPayStep({
         </>
       }
     >
-      <div className="flex flex-col gap-2 rounded-lg border border-border p-3.5">
-        <p className="text-label">개인정보 수집·이용 동의 (필수)</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption leading-normal text-gray-700">
-          <dt className="text-fg-muted">항목</dt>
-          <dd>이름, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디</dd>
-          <dt className="text-fg-muted">목적</dt>
-          <dd>회원 확인과 동아리 활동 연락</dd>
-          <dt className="text-fg-muted">열람</dt>
-          <dd>휴대폰 번호는 임원진(토성 이상)만 볼 수 있어요</dd>
-          <dt className="text-fg-muted">보관</dt>
-          <dd>
-            휴대폰 번호는 암호화해서 보관하고, 탈퇴하면 연락처를 바로 지워요
-          </dd>
-        </dl>
-        <p className="text-caption leading-normal text-fg-muted">
-          동의하지 않을 수 있지만, 그러면 가입할 수 없어요.
-        </p>
-        <CheckRow
-          checked={values.agreePrivacy}
-          onChange={(agreePrivacy) => set({ agreePrivacy })}
-        >
-          위 내용에 동의해요
-        </CheckRow>
-      </div>
+      <PrivacyConsent
+        items="이름, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디"
+        checked={values.agreePrivacy}
+        onChange={(agreePrivacy) => set({ agreePrivacy })}
+      />
       <div className="flex flex-col gap-2 rounded-lg border border-border p-3.5">
         <p className="text-label">자기소개서 작성 (필수)</p>
         <p className="text-caption leading-normal text-gray-700">
@@ -301,13 +269,13 @@ export function JoinPayStep({
         )}
       >
         <p className="text-[15px] leading-relaxed">
-          회비 <strong>{JOIN_FEE.toLocaleString('ko-KR')}원</strong>을 아래
+          회비 <strong>{FRESHMAN_FEE.toLocaleString('ko-KR')}원</strong>을 아래
           계좌로 보내 주세요.
         </p>
         <CopyRow
           label="동아리 계좌"
-          value={`${JOIN_BANK} ${JOIN_ACCOUNT_NUMBER}`}
-          copyValue={JOIN_ACCOUNT_NUMBER}
+          value={`${CLUB_BANK} ${CLUB_ACCOUNT_NUMBER}`}
+          copyValue={CLUB_ACCOUNT_NUMBER}
         />
         <CopyRow label="보내는 분 이름" value={depositor} />
         <p className="text-caption leading-normal text-gray-700">

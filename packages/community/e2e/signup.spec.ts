@@ -43,7 +43,7 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
   await page.getByLabel('위 내용에 동의해요').check();
   await page.getByRole('button', { name: '가입하기' }).click();
 
-  await expect(page.getByText('가입을 환영해요!')).toBeVisible();
+  await expect(page.getByText('가입이 끝났어요')).toBeVisible();
   expect(signups).toHaveLength(1);
   expect(signups[0]).toMatch(/name="agreePrivacy"\r\n\r\ntrue\r\n/);
 });

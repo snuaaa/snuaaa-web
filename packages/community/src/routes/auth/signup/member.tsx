@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import SignUp from '../../../pages/SignUp';
+import SignUpMember from '../../../pages/SignUpMember';
 
 export const Route = createFileRoute('/auth/signup/member')({
-  component: SignUp,
+  component: SignUpMember,
 });

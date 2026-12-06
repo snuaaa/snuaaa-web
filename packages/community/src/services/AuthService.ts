@@ -17,8 +17,8 @@ export interface SingUpRequest {
   agreePrivacy: 'true' | 'false';
 }
 
-/** 신입생 가입 (`POST auth/join`). The account is made only with the right code. */
-export interface JoinRequest {
+/** 신입생 가입 (`POST auth/signup/freshman`). The account is made only with the right code. */
+export interface FreshmanSignupRequest {
   name: string;
   /** 입학년도, e.g. 2026. */
   entranceYear: string;
@@ -34,19 +34,19 @@ export interface JoinRequest {
   code: string;
 }
 
-export interface JoinInfo {
-  /** False when the server has no join code: joining is closed. */
+export interface FreshmanSignupStatus {
+  /** False when the server has no join code: 신입생 가입 is closed. */
   open: boolean;
 }
 
-export interface JoinedMember {
+export interface FreshmanMember {
   aaa_no: string;
   nickname: string;
   grade: number;
 }
 
-/** Codes `POST auth/join` answers with, besides a field's 400. */
-export const JOIN_ERROR_CODES = {
+/** Codes `POST auth/signup/freshman` answers with, besides a field's 400. */
+export const FRESHMAN_SIGNUP_ERRORS = {
   closed: 2001,
   wrongCode: 2002,
   idTaken: 2003,
@@ -99,12 +99,12 @@ const AuthService = {
     return API.post('auth/signup/', formData);
   },
 
-  joinInfo: function () {
-    return API.get<JoinInfo>('auth/join');
+  freshmanSignupStatus: function () {
+    return API.get<FreshmanSignupStatus>('auth/signup/freshman');
   },
 
-  join: function (data: JoinRequest) {
-    return API.post<{ member: JoinedMember }>('auth/join', data);
+  signUpFreshman: function (data: FreshmanSignupRequest) {
+    return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

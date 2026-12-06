@@ -7,7 +7,7 @@ import { encrypt } from '../utils/encryption';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
- * 신입생 가입 (`/auth/join`): a freshman fills in the form, pays the fee to
+ * 신입생 가입 (`/auth/signup/freshman`): a freshman fills in the form, pays the fee to
  * the club account, and a member who checked the transfer types the join
  * code on their phone. Only then is the account created, as 해왕성 (8) with
  * the next club number of the year, so a freshman who pays and leaves (or
@@ -15,7 +15,7 @@ import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
  *
  * The code is set on the server in `JOIN_CODE` (joining is closed without
  * it). The fee and the club account are written in the web
- * (`constants/join.ts`).
+ * (`constants/signup.ts`).
  */
 
 /** Joining is closed (no `JOIN_CODE`). */
@@ -42,7 +42,7 @@ const MAJOR_MAX_LENGTH = 32;
 const HASH_ROUNDS = 8;
 
 /** Whether joining is open, for the join form. */
-export function joinInfo() {
+export function freshmanSignupStatus() {
   return { open: Boolean(process.env.JOIN_CODE) };
 }
 
@@ -60,7 +60,7 @@ export function currentGeneration(now = new Date()) {
   }).format(now);
 }
 
-export type JoinInput = {
+export type FreshmanSignupInput = {
   name: string;
   entranceYear: string;
   major: string;
@@ -76,7 +76,7 @@ export type JoinInput = {
 };
 
 /** Throws 400 with the field's name unless the form is valid; answers it cleaned. */
-function validate(input: JoinInput) {
+function validate(input: FreshmanSignupInput) {
   const fail = (field: string) => {
     throw new BadRequestError(`${field} is not valid`);
   };
@@ -114,7 +114,10 @@ function validate(input: JoinInput) {
  * Throws 403 when joining is closed, 400 for an invalid field or a wrong
  * code (code 2002), and 409 when the login id or the email is taken.
  */
-export async function join(input: JoinInput, now = new Date()) {
+export async function signUpFreshman(
+  input: FreshmanSignupInput,
+  now = new Date(),
+) {
   const expected = process.env.JOIN_CODE;
   if (!expected) {
     throw new AuthorizationError('joining is closed', {

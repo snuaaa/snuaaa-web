@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
 import { createUser } from './helpers/factories';
-import { countUsers, joinedMember, softDeleteUser } from './helpers/db';
+import { countUsers, signedUpMember, softDeleteUser } from './helpers/db';
 
 /*
- * 신입생 가입: the freshman join form (`/join` on the web). The account is
+ * 신입생 가입: the freshman signup (`/auth/signup/freshman` on the web). The account is
  * created only with the join code, with the next club number of the year.
  */
 
@@ -32,17 +32,17 @@ const FORM = () => {
   };
 };
 
-const join = (body: Record<string, unknown>) =>
-  api().post('/api/auth/join').send(body);
+const signUp = (body: Record<string, unknown>) =>
+  api().post('/api/auth/signup/freshman').send(body);
 
 const joinCode = process.env.JOIN_CODE;
 afterEach(() => {
   process.env.JOIN_CODE = joinCode;
 });
 
-describe('GET /api/auth/join', () => {
+describe('GET /api/auth/signup/freshman', () => {
   it('answers whether joining is open, without the code', async () => {
-    const response = await api().get('/api/auth/join');
+    const response = await api().get('/api/auth/signup/freshman');
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true, open: true });
@@ -52,24 +52,24 @@ describe('GET /api/auth/join', () => {
   it('answers closed without a join code on the server', async () => {
     process.env.JOIN_CODE = '';
 
-    const response = await api().get('/api/auth/join');
+    const response = await api().get('/api/auth/signup/freshman');
 
     expect(response.body.open).toBe(false);
   });
 });
 
-describe('POST /api/auth/join', () => {
+describe('POST /api/auth/signup/freshman', () => {
   it('creates a 해왕성 with the first club number of the year, who can log in', async () => {
     const form = FORM();
 
-    const response = await join(form);
+    const response = await signUp(form);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       success: true,
       member: { aaa_no: `${YY}AAA-001`, nickname: `${YY}홍길동`, grade: 8 },
     });
-    expect(await joinedMember(form.id)).toEqual({
+    expect(await signedUpMember(form.id)).toEqual({
       username: '홍길동',
       nickname: `${YY}홍길동`,
       aaa_no: `${YY}AAA-001`,
@@ -98,14 +98,14 @@ describe('POST /api/auth/join', () => {
     await createUser({ aaa_no: `aaa${YY}-7` });
     await createUser({ aaa_no: '99AAA-500' });
 
-    const response = await join(FORM());
+    const response = await signUp(FORM());
 
     expect(response.body.member.aaa_no).toBe(`${YY}AAA-010`);
   });
 
   it('gives freshmen joining at once different numbers, none skipped', async () => {
     const responses = await Promise.all(
-      Array.from({ length: 5 }, () => join(FORM())),
+      Array.from({ length: 5 }, () => signUp(FORM())),
     );
 
     expect(responses.map((response) => response.status)).toEqual([
@@ -117,7 +117,7 @@ describe('POST /api/auth/join', () => {
   });
 
   it('creates nothing and takes no number with a wrong code', async () => {
-    const response = await join({ ...FORM(), code: '0000' });
+    const response = await signUp({ ...FORM(), code: '0000' });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
@@ -127,17 +127,17 @@ describe('POST /api/auth/join', () => {
       code: 2002,
     });
     expect(await countUsers()).toBe(0);
-    expect((await join(FORM())).body.member.aaa_no).toBe(`${YY}AAA-001`);
+    expect((await signUp(FORM())).body.member.aaa_no).toBe(`${YY}AAA-001`);
   });
 
   it('takes the code with spaces around it', async () => {
-    expect((await join({ ...FORM(), code: ' 3417 ' })).status).toBe(200);
+    expect((await signUp({ ...FORM(), code: ' 3417 ' })).status).toBe(200);
   });
 
   it('answers 403 when joining is closed', async () => {
     process.env.JOIN_CODE = '';
 
-    const response = await join(FORM());
+    const response = await signUp(FORM());
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual({
@@ -152,9 +152,9 @@ describe('POST /api/auth/join', () => {
   it('reads a two-digit entrance year and a mobile number without dashes', async () => {
     const form = { ...FORM(), entranceYear: '24', mobile: '01098765432' };
 
-    await join(form);
+    await signUp(form);
 
-    expect(await joinedMember(form.id)).toMatchObject({ col_no: '24' });
+    expect(await signedUpMember(form.id)).toMatchObject({ col_no: '24' });
     const login = await api()
       .post('/api/auth/login')
       .send({ id: form.id, password: form.password });
@@ -177,7 +177,7 @@ describe('POST /api/auth/join', () => {
     ['agreePrivacy', { agreePrivacy: false }],
     ['agreeIntroduction', { agreeIntroduction: undefined }],
   ])('answers 400 for an invalid %s', async (field, override) => {
-    const response = await join({ ...FORM(), ...override });
+    const response = await signUp({ ...FORM(), ...override });
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe(`${field} is not valid`);
@@ -186,10 +186,10 @@ describe('POST /api/auth/join', () => {
 
   it('answers 409 when the login id or the SNU email is taken', async () => {
     const first = FORM();
-    await join(first);
+    await signUp(first);
 
-    const sameId = await join({ ...FORM(), id: first.id });
-    const sameEmail = await join({
+    const sameId = await signUp({ ...FORM(), id: first.id });
+    const sameEmail = await signUp({
       ...FORM(),
       emailId: first.emailId.toUpperCase(),
     });

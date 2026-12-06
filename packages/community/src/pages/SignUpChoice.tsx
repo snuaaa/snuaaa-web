@@ -10,7 +10,7 @@ function Choice({
   title,
   children,
 }: {
-  to: '/auth/join' | '/auth/signup/member';
+  to: '/auth/signup/freshman' | '/auth/signup/member';
   title: string;
   children: ReactNode;
 }) {
@@ -31,7 +31,7 @@ function Choice({
 }
 
 /**
- * 회원가입: 신입생은 신입생 가입(`/auth/join`)으로, 가입번호가 있는 정회원과
+ * 회원가입: 신입생은 신입생 가입(`/auth/signup/freshman`)으로, 가입번호가 있는 정회원과
  * OB는 기존 회원 가입(`/auth/signup/member`)으로 나눈다.
  */
 function SignUpChoice() {
@@ -50,7 +50,7 @@ function SignUpChoice() {
         <h1 className="mb-2 text-[22px] leading-snug font-bold tracking-[-0.4px] md:text-title">
           회원가입
         </h1>
-        <Choice to="/auth/join" title="신입생 가입">
+        <Choice to="/auth/signup/freshman" title="신입생 가입">
           이번에 새로 들어온 신입생이에요. 회비를 내고 정회원에게 코드를 받으면
           가입번호가 자동으로 정해져요.
         </Choice>

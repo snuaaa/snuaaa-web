@@ -1,10 +1,19 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 
+import AuthLayout from '~/components/Auth/AuthLayout';
 import { BackButton, Button } from '~/components/ui';
 import AaaConstellation from '~/components/Layout/AaaConstellation';
 import { cn } from '~/lib/utils';
 import { gradeAssigner } from '~/utils/gradeAssigner';
 import { GradeDot } from './SignupSteps';
+
+/*
+ * What both signups share around their steps: the night-sky header with
+ * 삼태성 for the progress, and the done screen (signing the new member in is `hooks/useSignUp`).
+ * 신입생 가입 (`pages/SignUpFreshman.tsx`) and 기존 회원 가입
+ * (`pages/SignUpMember.tsx`) pass their own label, step names and steps.
+ */
 
 // x%, y%, size px, opacity
 const STARS: [number, number, number, number][] = [
@@ -56,7 +65,7 @@ function starPoints(x: number, y: number, r: number) {
   }).join(' ');
 }
 
-/** 삼태성 (Orion's belt): one star per step, slanting up to the right. */
+/** 삼태성 (Orion's belt): one star per step, slanting up to the right. Both signups have three steps. */
 const BELT: [number, number][] = [
   [28, 34],
   [100, 24],
@@ -118,17 +127,19 @@ function BeltProgress({ step }: { step: number }) {
   );
 }
 
-const STEP_NAMES = ['회원 정보', '계정', '회비'];
-
 /**
- * The top of each 신입생 가입 step: a strip of night sky with the back
- * button, the step's name and 삼태성 for the progress (left out without
- * `step`).
+ * The top of each signup step: a strip of night sky with the back button,
+ * which signup this is, the step's name and 삼태성 for the progress (left
+ * out without `step`).
  */
-export function JoinSkyHeader({
+export function SignupHeader({
+  label,
+  stepNames,
   step,
   onBack,
 }: {
+  label: string;
+  stepNames: string[];
   step?: number;
   onBack: () => void;
 }) {
@@ -143,18 +154,18 @@ export function JoinSkyHeader({
         />
         {step && (
           <span className="text-caption font-semibold text-fg-on-brand-muted">
-            {step} / {BELT.length}
+            {step} / {stepNames.length}
           </span>
         )}
       </div>
       <div className="relative flex items-end justify-between gap-3 pl-4 md:pl-0">
         <div className="flex flex-col gap-0.5">
           <span className="text-caption font-semibold tracking-wide text-star-300">
-            AAA 신입생 가입
+            {label}
           </span>
           {step && (
             <span className="text-label text-fg-on-brand-muted">
-              {STEP_NAMES[step - 1]}
+              {stepNames[step - 1]}
             </span>
           )}
         </div>
@@ -164,23 +175,27 @@ export function JoinSkyHeader({
   );
 }
 
-/**
- * 가입 완료: the AAA constellation draws itself, and the new member's club
- * number is shown like a star's catalog entry.
- */
-export function JoinDoneStep({
-  nickname,
-  grade,
-  aaaNo,
-  loggedIn,
-  onStart,
-}: {
+export type SignedUp = {
   nickname: string;
   grade: number;
-  aaaNo: string;
+  /** The club number, when the member has one. */
+  aaaNo?: string;
+};
+
+/**
+ * 가입 완료: the AAA constellation draws itself (on mobile), then the new
+ * member's club number and grade.
+ */
+function SignupDone({
+  member,
+  note,
+  loggedIn,
+}: {
+  member: SignedUp;
+  note?: string;
   loggedIn: boolean;
-  onStart: () => void;
 }) {
+  const navigate = useNavigate();
   return (
     <div className="flex flex-1 flex-col px-4 pb-safe-7 text-fg-on-brand md:p-0 md:text-fg">
       <div className="flex flex-1 flex-col items-center justify-center gap-5 px-3 text-center md:py-6">
@@ -193,35 +208,91 @@ export function JoinDoneStep({
         <div className="flex flex-col gap-2">
           <h1 className="text-title">가입이 끝났어요</h1>
           <p className="text-[15px] leading-relaxed text-navy-200 md:text-gray-700">
-            {nickname}님, 환영해요.
+            {member.nickname}님, 환영해요.
           </p>
         </div>
         <dl className="grid w-full max-w-[280px] grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-navy-700 bg-navy-900/60 px-4 py-3.5 text-left text-label md:border-border md:bg-bg">
-          <dt className="font-normal text-navy-300 md:text-fg-muted">
-            가입번호
-          </dt>
-          <dd className="font-mono font-semibold tracking-wide text-star-300 md:text-fg">
-            {aaaNo}
-          </dd>
+          {member.aaaNo && (
+            <>
+              <dt className="font-normal text-navy-300 md:text-fg-muted">
+                가입번호
+              </dt>
+              <dd className="font-mono font-semibold tracking-wide text-star-300 md:text-fg">
+                {member.aaaNo}
+              </dd>
+            </>
+          )}
           <dt className="font-normal text-navy-300 md:text-fg-muted">등급</dt>
           <dd className="flex items-center gap-1.5 font-semibold">
-            <GradeDot grade={grade} className="size-3" />
-            {gradeAssigner(grade)} ({grade}등급)
+            <GradeDot grade={member.grade} className="size-3" />
+            {gradeAssigner(member.grade)} ({member.grade}등급)
           </dd>
         </dl>
-        <p className="text-caption text-navy-300 md:text-fg-muted">
-          동아리방에서 자기소개서를 써 주세요.
-        </p>
+        {note && (
+          <p className="text-caption text-navy-300 md:text-fg-muted">{note}</p>
+        )}
       </div>
       <Button
         block
         variant="accent"
-        onClick={onStart}
+        onClick={() =>
+          navigate({ to: loggedIn ? '/' : '/auth/login', replace: true })
+        }
         size="lg"
         className="md:bg-primary md:text-white md:hover:bg-primary-hover"
       >
         {loggedIn ? '시작하기' : '로그인하러 가기'}
       </Button>
     </div>
+  );
+}
+
+/**
+ * One signup: the header and the current step, or the done screen once
+ * `done` is set. The first step's back goes to the signup choice.
+ */
+export function SignupFlow<Step extends string>({
+  label,
+  steps,
+  step,
+  onStep,
+  done,
+  doneNote,
+  loggedIn,
+  children,
+}: {
+  label: string;
+  /** Each step's key and the name the header shows for it. */
+  steps: { key: Step; name: string }[];
+  step: Step;
+  onStep: (step: Step) => void;
+  done: SignedUp | null;
+  doneNote?: string;
+  loggedIn: boolean;
+  children: ReactNode;
+}) {
+  const navigate = useNavigate();
+  if (done) {
+    return (
+      <AuthLayout mobile="night">
+        <SignupDone member={done} note={doneNote} loggedIn={loggedIn} />
+      </AuthLayout>
+    );
+  }
+  const index = steps.findIndex(({ key }) => key === step);
+  const back = () => {
+    if (index <= 0) navigate({ to: '/auth/signup' });
+    else onStep(steps[index - 1].key);
+  };
+  return (
+    <AuthLayout mobile="plain">
+      <SignupHeader
+        label={label}
+        stepNames={steps.map(({ name }) => name)}
+        step={index + 1}
+        onBack={back}
+      />
+      {children}
+    </AuthLayout>
   );
 }
