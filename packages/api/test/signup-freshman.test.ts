@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from './helpers/request';
 import { createUser } from './helpers/factories';
 import { countUsers, signedUpMember, softDeleteUser } from './helpers/db';
@@ -202,5 +202,31 @@ describe('POST /api/auth/signup/freshman', () => {
       code: 2004,
     });
     expect(await countUsers()).toBe(1);
+  });
+
+  // Last in the file: it moves the clock, so earlier wrong codes don't count.
+  it('stops taking codes for 10 minutes after 10 wrong ones', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        expect((await signUp({ ...FORM(), code: '0000' })).status).toBe(400);
+      }
+
+      const locked = await signUp(FORM());
+      expect(locked.status).toBe(429);
+      expect(locked.body).toEqual({
+        success: false,
+        error: 'TOO_MANY_REQUESTS',
+        message: 'too many wrong codes',
+        code: 2005,
+      });
+      expect(await countUsers()).toBe(0);
+
+      vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+      expect((await signUp(FORM())).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -51,6 +51,7 @@ export const FRESHMAN_SIGNUP_ERRORS = {
   wrongCode: 2002,
   idTaken: 2003,
   emailTaken: 2004,
+  tooManyWrongCodes: 2005,
 } as const;
 
 export interface DuplicateCheckRequest {

@@ -55,6 +55,8 @@ function failure(err: unknown) {
       return '그새 다른 사람이 이 아이디로 가입했어요. 아이디를 바꿔 주세요.';
     case FRESHMAN_SIGNUP_ERRORS.emailTaken:
       return '이 SNU 메일로 가입한 회원이 이미 있어요. 임원에게 문의해 주세요.';
+    case FRESHMAN_SIGNUP_ERRORS.tooManyWrongCodes:
+      return '코드가 여러 번 틀려서 잠시 가입을 받지 않아요. 10분 뒤에 다시 시도해 주세요.';
     case FRESHMAN_SIGNUP_ERRORS.closed:
       return '지금은 신입생 가입을 받지 않아요.';
     default:
