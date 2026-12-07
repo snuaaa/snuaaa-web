@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 
 import AuthLayout from '~/components/Auth/AuthLayout';
 import {
+  FreshmanGuideStep,
   FreshmanInfoStep,
   FreshmanPayStep,
   type FreshmanInfoValues,
@@ -20,10 +21,11 @@ import { useFreshmanSignupStatus } from '~/hooks/queries/useAuthQueries';
 import useSignUp from '~/hooks/useSignUp';
 import AuthService, { FRESHMAN_SIGNUP_ERRORS } from '~/services/AuthService';
 
-type Step = 'info' | 'account' | 'pay';
+type Step = 'guide' | 'account' | 'info' | 'pay';
 const STEPS: { key: Step; name: string }[] = [
-  { key: 'info', name: '회원 정보' },
+  { key: 'guide', name: '가입 안내' },
   { key: 'account', name: '계정' },
+  { key: 'info', name: '회원 정보' },
   { key: 'pay', name: '회비' },
 ];
 const LABEL = '신입생 가입';
@@ -37,7 +39,6 @@ const emptyInfo: FreshmanInfoValues = {
 };
 const emptyAccount: AccountValues = { id: '', password: '', passwordCf: '' };
 const emptyPay: FreshmanPayValues = {
-  agreePrivacy: false,
   agreeIntroduction: false,
   code: '',
 };
@@ -62,8 +63,8 @@ function failure(err: unknown) {
 }
 
 /**
- * 신입생 가입 (`/auth/signup/freshman`, the QR code in the club room): 회원
- * 정보 → 계정 → 회비와 코드. The account is made only when a member types
+ * 신입생 가입 (`/auth/signup/freshman`, the QR code in the club room): 가입
+ * 안내와 동의 → 계정 → 회원 정보 → 회비와 코드. The account is made only when a member types
  * the code after seeing the transfer, and the API gives it the next club
  * number of the year.
  */
@@ -71,9 +72,10 @@ function SignUpFreshman() {
   const navigate = useNavigate();
   const status = useFreshmanSignupStatus();
   const { signUp, submitting, error, setError, loggedIn } = useSignUp();
-  const [step, setStep] = useState<Step>('info');
-  const [info, setInfo] = useState(emptyInfo);
+  const [step, setStep] = useState<Step>('guide');
+  const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [account, setAccount] = useState(emptyAccount);
+  const [info, setInfo] = useState(emptyInfo);
   const [pay, setPay] = useState(emptyPay);
   const [done, setDone] = useState<SignedUp | null>(null);
 
@@ -86,6 +88,7 @@ function SignUpFreshman() {
           major: info.major.trim(),
           ...account,
           ...pay,
+          agreePrivacy,
         }),
       account,
       (err) => {
@@ -140,10 +143,10 @@ function SignUpFreshman() {
       doneNote="동아리방에서 자기소개서를 써 주세요."
       loggedIn={loggedIn}
     >
-      {step === 'info' && (
-        <FreshmanInfoStep
-          values={info}
-          onChange={setInfo}
+      {step === 'guide' && (
+        <FreshmanGuideStep
+          agreed={agreePrivacy}
+          onAgree={setAgreePrivacy}
           onNext={() => setStep('account')}
         />
       )}
@@ -151,6 +154,13 @@ function SignUpFreshman() {
         <AccountStep
           values={account}
           onChange={setAccount}
+          onNext={() => setStep('info')}
+        />
+      )}
+      {step === 'info' && (
+        <FreshmanInfoStep
+          values={info}
+          onChange={setInfo}
           onNext={() => {
             setError(null);
             setStep('pay');

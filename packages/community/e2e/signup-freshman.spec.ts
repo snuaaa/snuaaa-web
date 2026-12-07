@@ -57,6 +57,16 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await page.getByRole('link', { name: /신입생 가입/ }).click();
   await expect(page).toHaveURL('/auth/signup/freshman');
 
+  const next = page.getByRole('button', { name: '동의하고 다음' });
+  await expect(next).toBeDisabled();
+  await page.getByLabel('위 내용에 동의해요').check();
+  await next.click();
+
+  await textbox(page, '아이디').fill('newbie');
+  await textbox(page, '비밀번호').fill('secret1234');
+  await textbox(page, '비밀번호 확인').fill('secret1234');
+  await page.getByRole('button', { name: '다음' }).click();
+
   await textbox(page, '이름').fill('홍길동');
   await textbox(page, '입학년도').fill('2026');
   await textbox(page, '학과').fill('물리천문학부');
@@ -64,15 +74,9 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await textbox(page, '휴대폰').fill('010-1234-5678');
   await page.getByRole('button', { name: '다음' }).click();
 
-  await textbox(page, '아이디').fill('newbie');
-  await textbox(page, '비밀번호').fill('secret1234');
-  await textbox(page, '비밀번호 확인').fill('secret1234');
-  await page.getByRole('button', { name: '다음' }).click();
-
-  // The account shows only after both consents.
+  // The account shows only after the promise to write the introduction.
   await expect(page.getByText('25,000원')).toBeHidden();
   await expect(page.getByRole('button', { name: '확인' })).toBeDisabled();
-  await page.getByLabel('위 내용에 동의해요').check();
   await page.getByLabel('가입 후 자기소개서를 쓸게요').check();
   await expect(page.getByText('25,000원')).toBeVisible();
   await expect(

@@ -32,7 +32,6 @@ const emptyInfo: MemberInfoValues = {
   major: '',
   aaaNum: '',
   introduction: '',
-  agreePrivacy: false,
 };
 
 /**
@@ -55,12 +54,13 @@ async function failure(err: unknown, id: string) {
 }
 
 /**
- * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내 → 계정 →
+ * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내와 동의 → 계정 →
  * 회원 정보. The member types their own club number.
  */
 function SignUpMember() {
   const { signUp, submitting, error, loggedIn } = useSignUp();
   const [step, setStep] = useState<Step>('guide');
+  const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [account, setAccount] = useState(emptyAccount);
   const [info, setInfo] = useState(emptyInfo);
   const [done, setDone] = useState<SignedUp | null>(null);
@@ -75,7 +75,7 @@ function SignUpMember() {
           username: info.username.trim(),
           email: info.email.trim(),
           aaaNum,
-          agreePrivacy: info.agreePrivacy ? 'true' : 'false',
+          agreePrivacy: agreePrivacy ? 'true' : 'false',
         });
         return true;
       },
@@ -101,7 +101,11 @@ function SignUpMember() {
       loggedIn={loggedIn}
     >
       {step === 'guide' && (
-        <MemberGuideStep onNext={() => setStep('account')} />
+        <MemberGuideStep
+          agreed={agreePrivacy}
+          onAgree={setAgreePrivacy}
+          onNext={() => setStep('account')}
+        />
       )}
       {step === 'account' && (
         <AccountStep

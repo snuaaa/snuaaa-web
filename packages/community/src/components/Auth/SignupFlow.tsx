@@ -65,22 +65,27 @@ function starPoints(x: number, y: number, r: number) {
   }).join(' ');
 }
 
-/** 삼태성 (Orion's belt): one star per step, slanting up to the right. Both signups have three steps. */
-const BELT: [number, number][] = [
-  [28, 34],
-  [100, 24],
-  [172, 14],
-];
+/**
+ * One star per step, evenly spaced on a line slanting up to the right, like
+ * 삼태성 (Orion's belt) for three steps.
+ */
+function beltStars(count: number): [number, number][] {
+  return Array.from({ length: count }, (_, i) => {
+    const t = count === 1 ? 0 : i / (count - 1);
+    return [28 + t * 144, 34 - t * 20];
+  });
+}
 
 /**
- * The steps as the three belt stars: the stars of finished steps are lit and
+ * The steps as belt stars: the stars of finished steps are lit and
  * joined, the current one is larger and glows, the rest are faint.
  */
-function BeltProgress({ step }: { step: number }) {
+function BeltProgress({ step, total }: { step: number; total: number }) {
+  const belt = beltStars(total);
   return (
     <svg viewBox="0 0 200 48" className="h-12 w-[200px]" aria-hidden>
-      {BELT.slice(1).map(([x, y], i) => {
-        const [fromX, fromY] = BELT[i];
+      {belt.slice(1).map(([x, y], i) => {
+        const [fromX, fromY] = belt[i];
         const lit = i + 2 <= step;
         return (
           <line
@@ -99,7 +104,7 @@ function BeltProgress({ step }: { step: number }) {
           />
         );
       })}
-      {BELT.map(([x, y], i) => {
+      {belt.map(([x, y], i) => {
         const n = i + 1;
         const current = n === step;
         const done = n < step;
@@ -169,7 +174,11 @@ export function SignupHeader({
             </span>
           )}
         </div>
-        {step ? <BeltProgress step={step} /> : <span className="h-12" />}
+        {step ? (
+          <BeltProgress step={step} total={stepNames.length} />
+        ) : (
+          <span className="h-12" />
+        )}
       </div>
     </div>
   );

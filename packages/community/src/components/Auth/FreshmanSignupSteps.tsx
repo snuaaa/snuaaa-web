@@ -8,12 +8,12 @@ import {
   CLUB_BANK,
   FRESHMAN_FEE,
 } from '~/constants/signup';
-import { CheckRow, PrivacyConsent, StepBody } from './SignupSteps';
+import { CheckRow, GuideStep, Numbered, StepBody } from './SignupSteps';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
 
 /*
- * 신입생 가입 (`/auth/signup/freshman`): 회원 정보 → 계정 (`AccountStep`)
- * → 회비와 코드. The API gives the club number.
+ * 신입생 가입 (`/auth/signup/freshman`): 가입 안내와 동의 (`GuideStep`) →
+ * 계정 (`AccountStep`) → 회원 정보 → 회비와 코드. The API gives the club number.
  */
 
 export const SNU_EMAIL_DOMAIN = '@snu.ac.kr';
@@ -29,12 +29,46 @@ export type FreshmanInfoValues = {
 };
 
 export type FreshmanPayValues = {
-  agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
 };
 
-/** 1 / 3: 이름, 입학년도, 학과, SNU 메일, 휴대폰. */
+/** 1 / 4: 가입 안내와 개인정보 동의. */
+export function FreshmanGuideStep({
+  agreed,
+  onAgree,
+  onNext,
+}: {
+  agreed: boolean;
+  onAgree: (agreed: boolean) => void;
+  onNext: () => void;
+}) {
+  return (
+    <GuideStep
+      title="신입생 가입 안내"
+      consentItems="이름, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디"
+      agreed={agreed}
+      onAgree={onAgree}
+      onNext={onNext}
+    >
+      <Numbered n={1} title="실명으로 가입해 주세요">
+        실명이 아니면 탈퇴 처리될 수 있어요.
+      </Numbered>
+      <Numbered n={2} title="회비를 내면 정회원이 코드를 입력해 줘요">
+        마지막 단계에서 회비 {FRESHMAN_FEE.toLocaleString('ko-KR')}원을 동아리
+        계좌로 보내고, 이체 화면을 정회원에게 보여 주세요.
+      </Numbered>
+      <Numbered n={3} title="가입번호는 자동으로 정해져요">
+        해왕성(8등급)으로 가입되고, 가입번호(예: 26AAA-001)를 받아요.
+      </Numbered>
+      <Numbered n={4} title="가입한 뒤 자기소개서를 써 주세요">
+        동아리방에서 종이 자기소개서를 써 주세요.
+      </Numbered>
+    </GuideStep>
+  );
+}
+
+/** 3 / 4: 이름, 입학년도, 학과, SNU 메일, 휴대폰. */
 export function FreshmanInfoStep({
   values,
   onChange,
@@ -73,12 +107,7 @@ export function FreshmanInfoStep({
 
   return (
     <StepBody
-      title={
-        <>
-          AAA 신입생 가입을
-          <br className="md:hidden" /> 환영해요
-        </>
-      }
+      title="회원 정보를 알려 주세요"
       footer={
         <Button block onClick={next} size="lg">
           다음
@@ -187,8 +216,9 @@ function CopyRow({
 }
 
 /**
- * 3 / 3: the consents, then (once both are checked) the fee and the club
- * account, and the code a member types after seeing the transfer.
+ * 4 / 4: the promise to write the 자기소개서, then (once checked) the fee
+ * and the club account, and the code a member types after seeing the
+ * transfer.
  */
 export function FreshmanPayStep({
   values,
@@ -209,7 +239,7 @@ export function FreshmanPayStep({
   const [submitted, setSubmitted] = useState(false);
   const set = (patch: Partial<FreshmanPayValues>) =>
     onChange({ ...values, ...patch });
-  const agreed = values.agreePrivacy && values.agreeIntroduction;
+  const agreed = values.agreeIntroduction;
   const codeError =
     submitted && !values.code.trim() ? '코드를 입력해 주세요' : undefined;
 
@@ -244,11 +274,6 @@ export function FreshmanPayStep({
         </>
       }
     >
-      <PrivacyConsent
-        items="이름, 입학년도, 학과, SNU 메일, 휴대폰 번호, 아이디"
-        checked={values.agreePrivacy}
-        onChange={(agreePrivacy) => set({ agreePrivacy })}
-      />
       <div className="flex flex-col gap-2 rounded-lg border border-border p-3.5">
         <p className="text-label">자기소개서 작성 (필수)</p>
         <p className="text-caption leading-normal text-gray-700">

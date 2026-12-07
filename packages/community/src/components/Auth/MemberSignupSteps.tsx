@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Camera } from 'lucide-react';
 
 import { Button, Field, Input, Textarea } from '~/components/ui';
@@ -11,11 +11,11 @@ import {
   NAME_PATTERN,
   SCHOOL_NO_PATTERN,
 } from './signupRules';
-import { GradeDot, PrivacyConsent, StepBody } from './SignupSteps';
+import { GradeDot, GuideStep, Numbered, StepBody } from './SignupSteps';
 
 /*
- * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내 → 계정
- * (`AccountStep`) → 회원 정보. The member types their own club number.
+ * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내와 동의
+ * (`GuideStep`) → 계정 (`AccountStep`) → 회원 정보. The member types their own club number.
  */
 
 export type MemberInfoValues = {
@@ -27,49 +27,30 @@ export type MemberInfoValues = {
   aaaNum: string;
   introduction: string;
   profile?: File;
-  /** 개인정보 수집·이용 동의, required to sign up. */
-  agreePrivacy: boolean;
 };
 
-function Numbered({
-  n,
-  title,
-  children,
+/** 1 / 3: 가입 안내와 개인정보 동의. */
+export function MemberGuideStep({
+  agreed,
+  onAgree,
+  onNext,
 }: {
-  n: number;
-  title: string;
-  children: ReactNode;
+  agreed: boolean;
+  onAgree: (agreed: boolean) => void;
+  onNext: () => void;
 }) {
   return (
-    <div className="flex gap-3">
-      <span className="flex size-[26px] shrink-0 items-center justify-center rounded-md bg-info-soft text-label text-navy-700">
-        {n}
-      </span>
-      <div className="flex flex-col gap-1">
-        <p className="text-[15px] font-bold">{title}</p>
-        <p className="text-label leading-relaxed font-normal text-gray-700">
-          {children}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/** 1 / 3: 가입 안내. */
-export function MemberGuideStep({ onNext }: { onNext: () => void }) {
-  return (
-    <StepBody
+    <GuideStep
       title={
         <>
           AAA에 오신 걸
           <br className="md:hidden" /> 환영해요
         </>
       }
-      footer={
-        <Button block size="lg" onClick={onNext}>
-          확인했어요
-        </Button>
-      }
+      consentItems="이름, 이메일, 휴대폰 번호, 학번, 학과, 아이디"
+      agreed={agreed}
+      onAgree={onAgree}
+      onNext={onNext}
     >
       <p className="-mt-2 text-sm leading-relaxed text-gray-700">
         회원들의 개인정보 보호와 원활한 활동을 위해 가입 전에 꼭 읽어 주세요.
@@ -102,7 +83,7 @@ export function MemberGuideStep({ onNext }: { onNext: () => void }) {
         </a>
         으로 문의해 주세요.
       </p>
-    </StepBody>
+    </GuideStep>
   );
 }
 
@@ -152,9 +133,6 @@ export function MemberInfoStep({
       values.schoolNum && !SCHOOL_NO_PATTERN.test(values.schoolNum)
         ? '두 자리 숫자로 입력해 주세요 (예: 24)'
         : undefined,
-    agreePrivacy: values.agreePrivacy
-      ? undefined
-      : '개인정보 수집·이용에 동의해야 가입할 수 있어요',
   };
   const shown = (key: keyof typeof errors) =>
     submitted ? errors[key] : undefined;
@@ -307,12 +285,6 @@ export function MemberInfoStep({
           onChange={(e) => set({ introduction: e.target.value })}
         />
       </Field>
-      <PrivacyConsent
-        items="이름, 이메일, 휴대폰 번호, 학번, 학과, 아이디"
-        checked={values.agreePrivacy}
-        onChange={(agreePrivacy) => set({ agreePrivacy })}
-        error={shown('agreePrivacy')}
-      />
     </StepBody>
   );
 }

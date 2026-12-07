@@ -14,7 +14,10 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
   });
 
   await page.goto('/auth/signup/member');
-  await page.getByRole('button', { name: '확인했어요' }).click();
+  const next = page.getByRole('button', { name: '동의하고 다음' });
+  await expect(next).toBeDisabled();
+  await page.getByLabel('위 내용에 동의해요').check();
+  await next.click();
   await page
     .getByRole('textbox', { name: '아이디', exact: true })
     .fill('newbie');
@@ -33,14 +36,7 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
   await page
     .getByRole('textbox', { name: '휴대폰', exact: true })
     .fill('010-1234-5678');
-  await page.getByRole('button', { name: '가입하기' }).click();
-
-  await expect(
-    page.getByText('개인정보 수집·이용에 동의해야 가입할 수 있어요'),
-  ).toBeVisible();
   expect(signups).toEqual([]);
-
-  await page.getByLabel('위 내용에 동의해요').check();
   await page.getByRole('button', { name: '가입하기' }).click();
 
   await expect(page.getByText('가입이 끝났어요')).toBeVisible();
@@ -61,7 +57,9 @@ test('회원가입은 신입생 가입과 기존 회원 가입 중에서 고른�
 
   await page.getByRole('link', { name: /기존 회원 가입/ }).click();
   await expect(page).toHaveURL('/auth/signup/member');
-  await expect(page.getByRole('button', { name: '확인했어요' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '동의하고 다음' }),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: '이전' }).click();
   await expect(page).toHaveURL('/auth/signup');

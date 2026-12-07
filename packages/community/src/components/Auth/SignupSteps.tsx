@@ -195,6 +195,30 @@ export function AccountStep({
   );
 }
 
+export function Numbered({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex gap-3">
+      <span className="flex size-[26px] shrink-0 items-center justify-center rounded-md bg-info-soft text-label text-navy-700">
+        {n}
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-bold">{title}</p>
+        <p className="text-label leading-relaxed font-normal text-gray-700">
+          {children}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** A checkbox with its label, for the consents. */
 export function CheckRow({
   checked,
@@ -261,5 +285,45 @@ export function PrivacyConsent({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * 1: 가입 안내 and 개인정보 수집·이용 동의, the first step of both signups.
+ * The button stays off until the consent is checked.
+ */
+export function GuideStep({
+  title,
+  children,
+  consentItems,
+  agreed,
+  onAgree,
+  onNext,
+}: {
+  title: ReactNode;
+  /** The guide for this signup. */
+  children: ReactNode;
+  /** What this signup collects, for the consent. */
+  consentItems: string;
+  agreed: boolean;
+  onAgree: (agreed: boolean) => void;
+  onNext: () => void;
+}) {
+  return (
+    <StepBody
+      title={title}
+      footer={
+        <Button block size="lg" disabled={!agreed} onClick={onNext}>
+          동의하고 다음
+        </Button>
+      }
+    >
+      {children}
+      <PrivacyConsent
+        items={consentItems}
+        checked={agreed}
+        onChange={onAgree}
+      />
+    </StepBody>
   );
 }
