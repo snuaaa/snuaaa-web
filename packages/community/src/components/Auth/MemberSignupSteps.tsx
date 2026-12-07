@@ -6,7 +6,6 @@ import { cn } from '~/lib/utils';
 import {
   AAA_NO_PATTERN,
   EMAIL_PATTERN,
-  GRADE_GUIDE,
   MOBILE_PATTERN,
   NAME_PATTERN,
   SCHOOL_NO_PATTERN,
@@ -58,21 +57,9 @@ export function MemberGuideStep({
       <Numbered n={1} title="실명으로 가입해 주세요">
         실명이 아니면 탈퇴 처리될 수 있어요.
       </Numbered>
-      <Numbered n={2} title="등급에 따라 쓸 수 있는 기능이 달라요">
-        가입번호 양식이 맞으면 해왕성(8등급), 없으면 명왕성(9등급)으로 가입돼요.
-        가입번호는 양식만 확인해요.
+      <Numbered n={2} title="가입번호가 있으면 입력해 주세요">
+        입력하면 해왕성(8등급), 비워 두면 명왕성(9등급)으로 가입돼요.
       </Numbered>
-      <ul className="ml-[38px] flex flex-col rounded-lg bg-bg px-3.5 py-1.5">
-        {GRADE_GUIDE.map(({ grade, name, role }) => (
-          <li key={grade} className="flex items-center gap-2.5 py-[5px]">
-            <GradeDot grade={grade} />
-            <span className="w-16 shrink-0 text-label">
-              {grade} {name}
-            </span>
-            <span className="text-caption text-gray-700">{role}</span>
-          </li>
-        ))}
-      </ul>
       <Numbered n={3} title="학번 · 학과 · 전화번호는 꼭 입력해 주세요">
         신원 확인에 쓰여요. 입력하지 않으면 9등급으로 조정돼요.
       </Numbered>
