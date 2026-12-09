@@ -1,8 +1,8 @@
 # 1. Base stage
-FROM node:20-alpine AS base
+FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN npm install --global --ignore-scripts corepack@0.37.0 && corepack enable
 
 # 2. Builder stage
 FROM base AS builder
@@ -26,7 +26,7 @@ RUN echo "inject-workspace-packages=true" >> .npmrc
 RUN pnpm deploy --filter @snuaaa/api --prod /app/out
 
 # 3. Runner stage (최종 실행 이미지)
-FROM node:20-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 # Builder 단계에서 추출된 격리된 코드와 의존성만 복사
