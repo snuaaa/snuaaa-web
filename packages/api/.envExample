@@ -8,6 +8,11 @@ JWT_SECRET=ANYTHING_YOU_WANT
 # Keep a copy outside the server: losing it loses every encrypted number.
 PII_ENCRYPTION_KEY=
 
+# 신입생 가입 (/auth/signup/freshman). 신입생 가입 is closed while FRESHMAN_SIGNUP_CODE is empty.
+# FRESHMAN_SIGNUP_CODE: what a member types after seeing the fee transfer (never sent to the web).
+# The fee and the club account are in the web (packages/community/src/constants/signup.ts).
+FRESHMAN_SIGNUP_CODE=
+
 # For Local Docker Container
 DB_HOST=host.docker.internal
 

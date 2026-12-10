@@ -1,9 +1,9 @@
-import { encrypt } from '../utils/encryption';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
+import { encrypt } from '../utils/encryption';
 import { resizeImageBuffer } from '../utils/resize';
 import { createToken, type JWTPayload } from '../utils/token';
 import { uploadImageToS3 } from '../utils/upload';
