@@ -34,7 +34,7 @@ export const SNU_EMAIL_DOMAIN = 'snu.ac.kr';
 // The same rules as the web's signup form (`signupRules.ts`).
 const NAME = /^[가-힣]{2,6}$|^[A-Za-z ]{2,20}$/;
 const LOGIN_ID = /^[A-Za-z0-9]{4,12}$/;
-const PASSWORD = /^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9^()@$!%*#?&]{8,20}$/;
+const PASSWORD = /^(?=.*[A-Za-z])(?=.*[0-9])[!-~]{8,20}$/;
 const MOBILE = /^(01[0-9])-?([0-9]{3,4})-?([0-9]{4})$/;
 /** 입학년도, as 2026 or 26. */
 const ENTRANCE_YEAR = /^(?:[0-9]{2})?([0-9]{2})$/;

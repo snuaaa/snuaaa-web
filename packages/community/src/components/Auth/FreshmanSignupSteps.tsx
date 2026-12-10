@@ -65,10 +65,7 @@ export function FreshmanGuideStep({
         마지막 단계에서 회비 {FRESHMAN_FEE.toLocaleString('ko-KR')}원을 동아리
         계좌로 보내고, 이체 화면을 정회원에게 보여 주세요.
       </Numbered>
-      <Numbered n={3} title="가입번호는 자동으로 정해져요">
-        해왕성(8등급)으로 가입되고, 가입번호(예: 26AAA-001)를 받아요.
-      </Numbered>
-      <Numbered n={4} title="가입한 뒤 자기소개서를 써 주세요">
+      <Numbered n={3} title="가입한 뒤 자기소개서를 써 주세요">
         동아리방에서 종이 자기소개서를 써 주세요.
       </Numbered>
     </GuideStep>
