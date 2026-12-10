@@ -149,6 +149,22 @@ export type SignUpInput = {
 };
 
 /**
+ * Resizes a new member's profile photo and uploads it to S3; answers its URL.
+ * Throws 400 when the file is not an image.
+ */
+export async function uploadProfilePhoto(photo: Buffer) {
+  let resized: Buffer;
+  try {
+    resized = await resizeImageBuffer(photo, {
+      shortSideSize: PROFILE_SHORT_SIDE,
+    });
+  } catch {
+    throw new BadRequestError('Image is not valid');
+  }
+  return uploadImageToS3(resized, 'profile');
+}
+
+/**
  * Creates a member, with the profile photo when one is attached. A valid
  * club number gives the nickname its generation and grade 8; any other
  * club number is dropped and the member starts at grade 9.
@@ -178,18 +194,7 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     throw new BadRequestError('username is too long');
   }
 
-  let profileUrl: string | undefined;
-  if (profile) {
-    let resized: Buffer;
-    try {
-      resized = await resizeImageBuffer(profile, {
-        shortSideSize: PROFILE_SHORT_SIDE,
-      });
-    } catch {
-      throw new BadRequestError('Image is not valid');
-    }
-    profileUrl = await uploadImageToS3(resized, 'profile');
-  }
+  const profileUrl = profile ? await uploadProfilePhoto(profile) : undefined;
 
   await users.create({
     user_uuid: randomUUID(),
