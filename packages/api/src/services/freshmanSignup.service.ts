@@ -1,12 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomUUID, timingSafeEqual } from 'crypto';
 import { withTransaction } from '../db/transaction';
-import {
-  AuthorizationError,
-  BadRequestError,
-  ConflictError,
-  TooManyRequestsError,
-} from '../errors';
+import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
@@ -31,32 +26,6 @@ export const WRONG_SIGNUP_CODE = 2002;
 export const LOGIN_ID_TAKEN_CODE = 2003;
 /** A member already has the email. */
 export const EMAIL_TAKEN_CODE = 2004;
-/** Too many wrong codes lately: 신입생 가입 waits for a while. */
-export const TOO_MANY_WRONG_CODES_CODE = 2005;
-
-/**
- * Wrong codes allowed in `WRONG_CODE_WINDOW_MS` before 신입생 가입 stops
- * taking codes from anyone until the oldest falls out of the window. The
- * signup is public and the code may be short, so this keeps guessing it
- * slow. It counts all clients together because the API can't yet tell
- * clients apart behind the proxy (#154).
- */
-export const MAX_WRONG_CODES = 10;
-export const WRONG_CODE_WINDOW_MS = 10 * 60 * 1000;
-/** When each recent wrong code came in, in milliseconds. */
-let wrongCodeTimes: number[] = [];
-
-/** Throws 429 while too many wrong codes came in lately. */
-function assertCodeAttemptsLeft(now: number) {
-  wrongCodeTimes = wrongCodeTimes.filter(
-    (time) => now - time < WRONG_CODE_WINDOW_MS,
-  );
-  if (wrongCodeTimes.length >= MAX_WRONG_CODES) {
-    throw new TooManyRequestsError('too many wrong codes', {
-      code: TOO_MANY_WRONG_CODES_CODE,
-    });
-  }
-}
 
 export const SNU_EMAIL_DOMAIN = 'snu.ac.kr';
 
@@ -138,8 +107,7 @@ function validate(input: FreshmanSignupInput) {
  * numbers and none is skipped. Answers the number and the nickname.
  *
  * Throws 403 when freshman signup is closed, 400 for an invalid field or a wrong
- * code (code 2002), 429 after too many wrong codes (code 2005), and 409 when
- * the login id or the email is taken.
+ * code (code 2002), and 409 when the login id or the email is taken.
  */
 export async function signUpFreshman(
   input: FreshmanSignupInput,
@@ -151,10 +119,8 @@ export async function signUpFreshman(
       code: FRESHMAN_SIGNUP_CLOSED_CODE,
     });
   }
-  assertCodeAttemptsLeft(Date.now());
   const fields = validate(input);
   if (!isJoinCode(input.code, expected)) {
-    wrongCodeTimes.push(Date.now());
     throw new BadRequestError('code is not correct', {
       code: WRONG_SIGNUP_CODE,
     });

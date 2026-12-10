@@ -61,10 +61,3 @@ export class ConflictError extends AppError {
     super(409, 'CONFLICT', message, options);
   }
 }
-
-/** Too many attempts; the client may try again later. */
-export class TooManyRequestsError extends AppError {
-  constructor(message = 'Too many requests', options?: AppErrorOptions) {
-    super(429, 'TOO_MANY_REQUESTS', message, options);
-  }
-}
