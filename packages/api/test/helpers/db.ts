@@ -501,3 +501,20 @@ export async function contactViewsOf(user: Pick<User, 'user_id'>) {
     [user.user_id],
   );
 }
+
+/** The (not deleted) member with the login id, as the freshman signup stored them. */
+export async function signedUpMember(loginId: string) {
+  const [row] = await query<Record<string, unknown>>(
+    `SELECT username, nickname, aaa_no, col_no, major, email, mobile,
+            grade, level, privacy_agreed_at
+       FROM tb_user WHERE id = $1 AND deleted_at IS NULL`,
+    [loginId],
+  );
+  return row;
+}
+
+/** How many members (left ones included) there are. */
+export async function countUsers() {
+  const [row] = await query<{ count: string }>('SELECT count(*) FROM tb_user');
+  return Number(row.count);
+}

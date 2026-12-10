@@ -676,6 +676,42 @@ export async function isLoginIdTaken(
   return Boolean(row);
 }
 
+/**
+ * The largest sequence number among the club numbers of the generation
+ * (`26AAA-007` and `AAA26-7` both count), members who left included so a
+ * number is never given twice; 0 when there is none.
+ */
+export async function maxClubNumberSequence(
+  generation: string,
+  executor: Executor = database,
+) {
+  const pattern = `^(${generation}AAA|AAA${generation})-[0-9]+$`;
+  const [row] = await executor
+    .select({
+      max: sql<
+        number | null
+      >`max(substring(${user.aaa_no} from '-([0-9]+)$')::integer)`,
+    })
+    .from(user)
+    .where(sql`${user.aaa_no} ~* ${pattern}`);
+  return Number(row?.max ?? 0);
+}
+
+/** Whether a (not deleted) member has the email, ignoring case. */
+export async function isEmailTaken(
+  email: string,
+  executor: Executor = database,
+) {
+  const [row] = await executor
+    .select({ user_id: user.user_id })
+    .from(user)
+    .where(
+      and(sql`lower(${user.email}) = lower(${email})`, isNull(user.deleted_at)),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export type NewUser = Omit<
   typeof user.$inferInsert,
   'user_id' | 'created_at' | 'updated_at' | 'deleted_at' | 'login_at'

@@ -17,6 +17,37 @@ export interface SingUpRequest {
   agreePrivacy: 'true' | 'false';
 }
 
+/** 신입생 가입 (`POST auth/signup/freshman`). The account is made only with the right code. */
+export interface FreshmanSignupRequest {
+  name: string;
+  /** 입학년도, e.g. 2026. */
+  entranceYear: string;
+  major: string;
+  /** The part of the SNU email before `@snu.ac.kr`. */
+  emailId: string;
+  mobile: string;
+  id: string;
+  password: string;
+  passwordCf: string;
+  agreePrivacy: boolean;
+  agreeIntroduction: boolean;
+  code: string;
+}
+
+export interface FreshmanMember {
+  aaa_no: string;
+  nickname: string;
+  grade: number;
+}
+
+/** Codes `POST auth/signup/freshman` answers with, besides a field's 400. */
+export const FRESHMAN_SIGNUP_ERRORS = {
+  closed: 2001,
+  wrongCode: 2002,
+  idTaken: 2003,
+  emailTaken: 2004,
+} as const;
+
 export interface DuplicateCheckRequest {
   check_id: string;
 }
@@ -61,6 +92,10 @@ const AuthService = {
     }
 
     return API.post('auth/signup/', formData);
+  },
+
+  signUpFreshman: function (data: FreshmanSignupRequest) {
+    return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {
