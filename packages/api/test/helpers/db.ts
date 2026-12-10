@@ -454,6 +454,37 @@ export async function withRowsLocked<T>(
   }
 }
 
+/**
+ * Changes the user's grade in a transaction that stays open while `fn`
+ * starts, and commits it a moment later, like a demotion that lands while
+ * another request is deciding on the old grade. Answers what `fn` answers.
+ */
+export async function withGradeChangedDuring<T>(
+  user: Pick<User, 'user_id'>,
+  grade: number,
+  fn: () => PromiseLike<T>,
+) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('UPDATE tb_user SET grade = $1 WHERE user_id = $2', [
+      grade,
+      user.user_id,
+    ]);
+    const result = Promise.resolve(fn());
+    // Long enough for the request to reach the row, well within the lock
+    // timeout.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await client.query('COMMIT');
+    return await result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /** The grade changes logged for the user, oldest first. */
 export async function gradeLogsOf(user: Pick<User, 'user_id'>) {
   return query<{

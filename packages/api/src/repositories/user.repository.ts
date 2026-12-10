@@ -56,19 +56,43 @@ export async function findGrade(userId: number, executor: Executor = database) {
   return row ?? null;
 }
 
-/** The (not deleted) user with the uuid, with their grade, or null. */
-export async function findGradeByUuid(
-  userUuid: string,
-  executor: Executor = database,
+/**
+ * Locks the rows of a grade change, the manager's and the targets', in one
+ * query in `user_id` order so two changes can't deadlock, and answers their
+ * grades. Users who left and malformed uuids are left out.
+ */
+export async function lockGradesForChange(
+  managerId: number,
+  targetUuids: string[],
+  executor: Executor,
 ) {
-  if (!UUID.test(userUuid)) {
-    return null;
-  }
-  const [row] = await executor
-    .select({ user_id: user.user_id, grade: user.grade })
+  // PostgreSQL answers uuids in lowercase, whatever case was asked.
+  const valid = targetUuids
+    .filter((userUuid) => UUID.test(userUuid))
+    .map((userUuid) => userUuid.toLowerCase());
+  const rows = await executor
+    .select({
+      user_id: user.user_id,
+      user_uuid: user.user_uuid,
+      grade: user.grade,
+    })
     .from(user)
-    .where(and(eq(user.user_uuid, userUuid), isNull(user.deleted_at)));
-  return row ?? null;
+    .where(
+      and(
+        valid.length > 0
+          ? or(eq(user.user_id, managerId), inArray(user.user_uuid, valid))
+          : eq(user.user_id, managerId),
+        isNull(user.deleted_at),
+      ),
+    )
+    .orderBy(asc(user.user_id))
+    .for('update');
+  return {
+    manager: rows.find((row) => row.user_id === managerId) ?? null,
+    targets: rows.filter(
+      (row) => row.user_uuid !== null && valid.includes(row.user_uuid),
+    ),
+  };
 }
 
 /** The (not deleted) user's name and grade, or null. */
@@ -137,31 +161,6 @@ export async function changeGradeOfAll(
     .where(eq(user.grade, from))
     .returning({ user_id: user.user_id });
   return rows.map((row) => row.user_id);
-}
-
-/**
- * The (not deleted) users with the uuids, with their grades, locked for
- * update in `user_id` order so two requests can't deadlock. Malformed uuids
- * match nobody.
- */
-export async function lockGradesByUuids(
-  userUuids: string[],
-  executor: Executor,
-) {
-  const valid = userUuids.filter((userUuid) => UUID.test(userUuid));
-  if (valid.length === 0) {
-    return [];
-  }
-  return executor
-    .select({
-      user_id: user.user_id,
-      user_uuid: user.user_uuid,
-      grade: user.grade,
-    })
-    .from(user)
-    .where(and(inArray(user.user_uuid, valid), isNull(user.deleted_at)))
-    .orderBy(asc(user.user_id))
-    .for('update');
 }
 
 /** Sets the grade of every user with the ids. */
