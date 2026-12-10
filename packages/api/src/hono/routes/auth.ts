@@ -11,10 +11,7 @@ import {
   logIn,
   signUp,
 } from '../../services/auth.service';
-import {
-  freshmanSignupStatus,
-  signUpFreshman,
-} from '../../services/freshmanSignup.service';
+import { signUpFreshman } from '../../services/freshmanSignup.service';
 import { readFile } from './exhibition';
 
 /** Sets the token cookie the web reads, like Express's `res.cookie`. */
@@ -75,9 +72,6 @@ const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
  * session, signing up, and 신입생 가입 (`/signup/freshman`). Only `/check` needs a token.
  */
 export const authRoutes = new Hono<AuthEnvironment>()
-  .get('/signup/freshman', (context) =>
-    context.json({ success: true, ...freshmanSignupStatus() }),
-  )
   .post(
     '/signup/freshman',
     zValidator('json', freshmanSignupBody, validationHook),

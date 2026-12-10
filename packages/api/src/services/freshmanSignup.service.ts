@@ -72,11 +72,6 @@ const EMAIL_LOCAL = /^[A-Za-z0-9._%+-]{1,54}$/;
 const MAJOR_MAX_LENGTH = 32;
 const HASH_ROUNDS = 8;
 
-/** Whether 신입생 가입 is open, for the signup form. */
-export function freshmanSignupStatus() {
-  return { open: Boolean(process.env.FRESHMAN_SIGNUP_CODE) };
-}
-
 /** Compares in constant time, so the answer time says nothing of the code. */
 function isJoinCode(code: string, expected: string) {
   const digest = (text: string) => createHash('sha256').update(text).digest();

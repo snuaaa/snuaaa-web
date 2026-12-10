@@ -134,10 +134,9 @@ function BeltProgress({ step, total }: { step: number; total: number }) {
 
 /**
  * The top of each signup step: a strip of night sky with the back button,
- * which signup this is, the step's name and 삼태성 for the progress (left
- * out without `step`).
+ * which signup this is, the step's name and the stars for the progress.
  */
-export function SignupHeader({
+function SignupHeader({
   label,
   stepNames,
   step,
@@ -145,7 +144,7 @@ export function SignupHeader({
 }: {
   label: string;
   stepNames: string[];
-  step?: number;
+  step: number;
   onBack: () => void;
 }) {
   return (
@@ -157,28 +156,20 @@ export function SignupHeader({
           onClick={onBack}
           className="text-fg-on-brand md:-ml-3 md:size-9"
         />
-        {step && (
-          <span className="text-caption font-semibold text-fg-on-brand-muted">
-            {step} / {stepNames.length}
-          </span>
-        )}
+        <span className="text-caption font-semibold text-fg-on-brand-muted">
+          {step} / {stepNames.length}
+        </span>
       </div>
       <div className="relative flex items-end justify-between gap-3 pl-4 md:pl-0">
         <div className="flex flex-col gap-0.5">
           <span className="text-caption font-semibold tracking-wide text-star-300">
             {label}
           </span>
-          {step && (
-            <span className="text-label text-fg-on-brand-muted">
-              {stepNames[step - 1]}
-            </span>
-          )}
+          <span className="text-label text-fg-on-brand-muted">
+            {stepNames[step - 1]}
+          </span>
         </div>
-        {step ? (
-          <BeltProgress step={step} total={stepNames.length} />
-        ) : (
-          <span className="h-12" />
-        )}
+        <BeltProgress step={step} total={stepNames.length} />
       </div>
     </div>
   );

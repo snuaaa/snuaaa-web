@@ -40,24 +40,6 @@ afterEach(() => {
   process.env.FRESHMAN_SIGNUP_CODE = signupCode;
 });
 
-describe('GET /api/auth/signup/freshman', () => {
-  it('answers whether 신입생 가입 is open, without the code', async () => {
-    const response = await api().get('/api/auth/signup/freshman');
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ success: true, open: true });
-    expect(JSON.stringify(response.body)).not.toContain('3417');
-  });
-
-  it('answers closed without a signup code on the server', async () => {
-    process.env.FRESHMAN_SIGNUP_CODE = '';
-
-    const response = await api().get('/api/auth/signup/freshman');
-
-    expect(response.body.open).toBe(false);
-  });
-});
-
 describe('POST /api/auth/signup/freshman', () => {
   it('creates a 해왕성 with the first club number of the year, who can log in', async () => {
     const form = FORM();

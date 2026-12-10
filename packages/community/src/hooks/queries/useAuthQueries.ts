@@ -13,17 +13,7 @@ export type Session = {
 export const authKeys = {
   all: ['auth'] as const,
   session: () => [...authKeys.all, 'session'] as const,
-  freshmanSignupStatus: () =>
-    [...authKeys.all, 'freshmanSignupStatus'] as const,
 };
-
-/** 신입생 가입: whether the server takes freshmen now. */
-export function useFreshmanSignupStatus() {
-  return useQuery({
-    queryKey: authKeys.freshmanSignupStatus(),
-    queryFn: AuthService.freshmanSignupStatus,
-  });
-}
 
 // Query options
 // 로그인하지 않았거나 토큰이 만료(401)되면 null.

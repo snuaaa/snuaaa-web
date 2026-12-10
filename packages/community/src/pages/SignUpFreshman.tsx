@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 
-import AuthLayout from '~/components/Auth/AuthLayout';
 import {
   FreshmanGuideStep,
   FreshmanInfoStep,
@@ -10,14 +8,8 @@ import {
   type FreshmanInfoValues,
   type FreshmanPayValues,
 } from '~/components/Auth/FreshmanSignupSteps';
-import {
-  SignupFlow,
-  SignupHeader,
-  type SignedUp,
-} from '~/components/Auth/SignupFlow';
+import { SignupFlow, type SignedUp } from '~/components/Auth/SignupFlow';
 import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
-import { Button } from '~/components/ui';
-import { useFreshmanSignupStatus } from '~/hooks/queries/useAuthQueries';
 import useSignUp from '~/hooks/useSignUp';
 import AuthService, { FRESHMAN_SIGNUP_ERRORS } from '~/services/AuthService';
 
@@ -71,8 +63,6 @@ function failure(err: unknown) {
  * number of the year.
  */
 function SignUpFreshman() {
-  const navigate = useNavigate();
-  const status = useFreshmanSignupStatus();
   const { signUp, submitting, error, setError, loggedIn } = useSignUp();
   const [step, setStep] = useState<Step>('guide');
   const [agreePrivacy, setAgreePrivacy] = useState(false);
@@ -113,27 +103,6 @@ function SignUpFreshman() {
       });
     }
   };
-
-  if (!done && status.data && !status.data.open) {
-    return (
-      <AuthLayout mobile="plain">
-        <SignupHeader
-          label={LABEL}
-          stepNames={STEPS.map(({ name }) => name)}
-          onBack={() => navigate({ to: '/auth/signup' })}
-        />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-10 text-center">
-          <h1 className="text-title">지금은 신입생 가입을 받지 않아요</h1>
-          <p className="text-sm text-gray-700">
-            가입 기간이 되면 동아리방이나 동아리 소개제에서 안내해 드려요.
-          </p>
-          <Button asChild variant="secondary">
-            <Link to="/auth/login">로그인으로</Link>
-          </Button>
-        </div>
-      </AuthLayout>
-    );
-  }
 
   return (
     <SignupFlow

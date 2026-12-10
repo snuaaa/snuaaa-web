@@ -34,11 +34,6 @@ export interface FreshmanSignupRequest {
   code: string;
 }
 
-export interface FreshmanSignupStatus {
-  /** False when the server has no join code: 신입생 가입 is closed. */
-  open: boolean;
-}
-
 export interface FreshmanMember {
   aaa_no: string;
   nickname: string;
@@ -98,10 +93,6 @@ const AuthService = {
     }
 
     return API.post('auth/signup/', formData);
-  },
-
-  freshmanSignupStatus: function () {
-    return API.get<FreshmanSignupStatus>('auth/signup/freshman');
   },
 
   signUpFreshman: function (data: FreshmanSignupRequest) {

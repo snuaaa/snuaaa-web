@@ -7,20 +7,13 @@ const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
 
 /** Answers the freshman signup endpoints, which run without a token. */
-async function mockFreshmanSignup(page: Page, { open = true } = {}) {
+async function mockFreshmanSignup(page: Page) {
   const signups: Record<string, unknown>[] = [];
   await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
     route.fulfill({ status: 200, json: { success: true } }),
   );
   await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
-    const request = route.request();
-    if (request.method() === 'GET') {
-      return route.fulfill({
-        status: 200,
-        json: { success: true, open },
-      });
-    }
-    const body = request.postDataJSON();
+    const body = route.request().postDataJSON();
     signups.push(body);
     if (body.code !== '3417') {
       return route.fulfill({
@@ -112,16 +105,4 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     agreeIntroduction: true,
     code: '3417',
   });
-});
-
-test('가입 기간이 아니면 신입생 가입을 받지 않는다고 알린다', async ({
-  page,
-}) => {
-  await mockFreshmanSignup(page, { open: false });
-  await page.goto('/auth/signup/freshman');
-
-  await expect(
-    page.getByText('지금은 신입생 가입을 받지 않아요'),
-  ).toBeVisible();
-  await expect(textbox(page, '이름')).toHaveCount(0);
 });
