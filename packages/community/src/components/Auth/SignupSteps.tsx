@@ -4,7 +4,12 @@ import { isAxiosError } from 'axios';
 import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
 import AuthService from '~/services/AuthService';
-import { GRADE_DOTS, ID_PATTERN, PASSWORD_PATTERN } from './signupRules';
+import {
+  GRADE_DOTS,
+  ID_PATTERN,
+  PASSWORD_HINT,
+  PASSWORD_PATTERN,
+} from './signupRules';
 
 /*
  * The parts both signups share: 신입생 가입 (`FreshmanSignupSteps`) and
@@ -159,12 +164,8 @@ export function AccountStep({
       <Field
         label="비밀번호"
         required
-        hint="8~20자, 영문과 숫자를 섞어 주세요"
-        error={
-          show('password') && !passwordValid
-            ? '8~20자, 영문과 숫자를 섞어 주세요'
-            : undefined
-        }
+        hint={PASSWORD_HINT}
+        error={show('password') && !passwordValid ? PASSWORD_HINT : undefined}
       >
         <Input
           type="password"

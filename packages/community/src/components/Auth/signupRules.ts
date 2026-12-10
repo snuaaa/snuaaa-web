@@ -1,8 +1,10 @@
 // The same checks the old signup form ran; the API only checks the id's
 // characters, so these are what keep the data tidy.
 export const ID_PATTERN = /^[A-Za-z0-9]{4,12}$/;
-export const PASSWORD_PATTERN =
-  /^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9^()@$!%*#?&]{8,20}$/;
+/** 8–20 characters with a letter and a digit; any special character but spaces. */
+export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*[0-9])[!-~]{8,20}$/;
+export const PASSWORD_HINT =
+  '8~20자, 영문과 숫자를 섞어 주세요 (특수문자 가능)';
 export const NAME_PATTERN = /^[가-힣]{2,6}$|^[A-Za-z ]{2,20}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MOBILE_PATTERN = /^[0-9]{2,4}-?[0-9]{3,4}-?[0-9]{4}$/;
