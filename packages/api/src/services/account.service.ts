@@ -30,7 +30,7 @@ export async function changeMyPassword(actor: Actor, change: PasswordChange) {
   if (
     typeof change.password !== 'string' ||
     !current.password ||
-    !bcrypt.compareSync(change.password, current.password)
+    !(await bcrypt.compare(change.password, current.password))
   ) {
     throw new BadRequestError('Current password is incorrect', { code: 1011 });
   }
@@ -53,7 +53,7 @@ export async function changeMyPassword(actor: Actor, change: PasswordChange) {
   }
   await users.updatePassword(
     actor._id,
-    bcrypt.hashSync(newPassword, HASH_ROUNDS),
+    await bcrypt.hash(newPassword, HASH_ROUNDS),
   );
 }
 
@@ -94,6 +94,9 @@ export async function resetPassword(
   if (typeof loginId !== 'string' || !loginId) {
     throw new BadRequestError('id can not be null');
   }
+  // Hash before the transaction: it is the slow part.
+  const temporary = cryptoRandomString({ length: TEMPORARY_PASSWORD_LENGTH });
+  const temporaryHash = await bcrypt.hash(temporary, HASH_ROUNDS);
   await withTransaction(async (transaction) => {
     const member = await users.findByLoginIdForUpdate(loginId, transaction);
     if (!member) {
@@ -102,14 +105,7 @@ export async function resetPassword(
     if (!member.email || member.email !== email || member.username !== name) {
       throw new NotFoundError();
     }
-    const temporary = cryptoRandomString({
-      length: TEMPORARY_PASSWORD_LENGTH,
-    });
-    await users.updatePassword(
-      member.user_id,
-      bcrypt.hashSync(temporary, HASH_ROUNDS),
-      transaction,
-    );
+    await users.updatePassword(member.user_id, temporaryHash, transaction);
     await sendMail({
       to: member.email,
       subject: '[SNUAAA] 회원님의 임시 비밀번호를 알려드립니다.',
