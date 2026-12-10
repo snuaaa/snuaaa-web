@@ -32,6 +32,7 @@ export interface FreshmanSignupRequest {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
+  profile?: File;
 }
 
 export interface FreshmanMember {
@@ -95,7 +96,16 @@ const AuthService = {
   },
 
   signUpFreshman: function (data: FreshmanSignupRequest) {
-    return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
+    // A multipart form, for the profile photo; the API reads the flags as text.
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(data)) {
+      if (value === undefined) continue;
+      formData.append(key, value instanceof File ? value : String(value));
+    }
+    return API.post<{ member: FreshmanMember }>(
+      'auth/signup/freshman',
+      formData,
+    );
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

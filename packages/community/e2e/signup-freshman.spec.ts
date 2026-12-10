@@ -6,6 +6,16 @@ import { CLUB_ACCOUNT_NUMBER, CLUB_BANK } from '../src/constants/signup';
 const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
 
+/** The text fields of a multipart body, and whether it has a profile photo. */
+function readForm(body: string) {
+  const fields: Record<string, unknown> = {};
+  const field = /name="([^"]+)"\r\n\r\n([^\r]*)\r\n/g;
+  let match;
+  while ((match = field.exec(body))) fields[match[1]] = match[2];
+  if (/name="profile"; filename=/.test(body)) fields.profile = 'photo';
+  return fields;
+}
+
 /** Answers the freshman signup endpoints, which run without a token. */
 async function mockFreshmanSignup(page: Page) {
   const signups: Record<string, unknown>[] = [];
@@ -13,7 +23,9 @@ async function mockFreshmanSignup(page: Page) {
     route.fulfill({ status: 200, json: { success: true } }),
   );
   await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
-    const body = route.request().postDataJSON();
+    const body = readForm(
+      route.request().postDataBuffer()?.toString('utf8') ?? '',
+    );
     signups.push(body);
     if (body.code !== '3417') {
       return route.fulfill({
@@ -65,6 +77,12 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await textbox(page, '학과').fill('물리천문학부');
   await textbox(page, 'SNU 메일').fill('hong');
   await textbox(page, '휴대폰').fill('010-1234-5678');
+  await page.getByLabel('프로필 사진 선택').setInputFiles({
+    name: 'me.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('fake image'),
+  });
+  await expect(page.getByAltText('고른 프로필 사진')).toBeVisible();
   await page.getByRole('button', { name: '다음' }).click();
 
   // The account shows only after the promise to write the introduction.
@@ -101,8 +119,9 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     id: 'newbie',
     password: 'secret1234',
     passwordCf: 'secret1234',
-    agreePrivacy: true,
-    agreeIntroduction: true,
+    agreePrivacy: 'true',
+    agreeIntroduction: 'true',
     code: '3417',
+    profile: 'photo',
   });
 });
