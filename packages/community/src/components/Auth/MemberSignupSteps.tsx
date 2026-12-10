@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Camera } from 'lucide-react';
+import { useState } from 'react';
 
 import { Button, Field, Input, Textarea } from '~/components/ui';
 import { cn } from '~/lib/utils';
@@ -10,7 +9,13 @@ import {
   NAME_PATTERN,
   SCHOOL_NO_PATTERN,
 } from './signupRules';
-import { GradeDot, GuideStep, Numbered, StepBody } from './SignupSteps';
+import {
+  GradeDot,
+  GuideStep,
+  Numbered,
+  ProfilePhotoPicker,
+  StepBody,
+} from './SignupSteps';
 
 /*
  * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내와 동의
@@ -89,14 +94,6 @@ export function MemberInfoStep({
   error: string | null;
 }) {
   const [submitted, setSubmitted] = useState(false);
-  const [preview, setPreview] = useState<string>();
-
-  useEffect(() => {
-    if (!values.profile) return setPreview(undefined);
-    const url = URL.createObjectURL(values.profile);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [values.profile]);
 
   const set = (patch: Partial<MemberInfoValues>) =>
     onChange({ ...values, ...patch });
@@ -234,36 +231,10 @@ export function MemberInfoStep({
       <p className="text-label text-fg-muted">
         선택 입력 · 나중에 프로필에서 바꿀 수 있어요
       </p>
-      <div className="flex items-center gap-3.5">
-        <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-gray-400">
-          {preview ? (
-            <img
-              src={preview}
-              alt="고른 프로필 사진"
-              className="size-full object-cover"
-            />
-          ) : (
-            <Camera className="size-6" strokeWidth={1.8} aria-hidden />
-          )}
-        </span>
-        <label
-          htmlFor="signup-profile"
-          className="flex h-10 cursor-pointer items-center rounded-md border border-gray-300 px-3.5 text-sm font-semibold hover:bg-gray-50"
-        >
-          {preview ? '다른 사진 고르기' : '프로필 사진 선택'}
-        </label>
-        <input
-          id="signup-profile"
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) set({ profile: file });
-            e.target.value = '';
-          }}
-        />
-      </div>
+      <ProfilePhotoPicker
+        photo={values.profile}
+        onChange={(profile) => set({ profile })}
+      />
       <Field label="자기소개">
         <Textarea
           rows={3}
