@@ -1,9 +1,9 @@
-import { encrypt } from '../utils/encryption';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
+import { encrypt } from '../utils/encryption';
 import { resizeImageBuffer } from '../utils/resize';
 import { createToken, type JWTPayload } from '../utils/token';
 import { uploadImageToS3 } from '../utils/upload';
@@ -89,7 +89,7 @@ export async function logIn(
     throw new AuthenticationError(LOGIN_FAILED_MESSAGE);
   }
   const member = await users.findForLogin(loginId);
-  if (!member?.password || !bcrypt.compareSync(password, member.password)) {
+  if (!member?.password || !(await bcrypt.compare(password, member.password))) {
     throw new AuthenticationError(LOGIN_FAILED_MESSAGE);
   }
   await recordLogin(member.user_id, member.login_at);
@@ -149,6 +149,22 @@ export type SignUpInput = {
 };
 
 /**
+ * Resizes a new member's profile photo and uploads it to S3; answers its URL.
+ * Throws 400 when the file is not an image.
+ */
+export async function uploadProfilePhoto(photo: Buffer) {
+  let resized: Buffer;
+  try {
+    resized = await resizeImageBuffer(photo, {
+      shortSideSize: PROFILE_SHORT_SIDE,
+    });
+  } catch {
+    throw new BadRequestError('Image is not valid');
+  }
+  return uploadImageToS3(resized, 'profile');
+}
+
+/**
  * Creates a member, with the profile photo when one is attached. A valid
  * club number gives the nickname its generation and grade 8; any other
  * club number is dropped and the member starts at grade 9.
@@ -178,23 +194,12 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     throw new BadRequestError('username is too long');
   }
 
-  let profileUrl: string | undefined;
-  if (profile) {
-    let resized: Buffer;
-    try {
-      resized = await resizeImageBuffer(profile, {
-        shortSideSize: PROFILE_SHORT_SIDE,
-      });
-    } catch {
-      throw new BadRequestError('Image is not valid');
-    }
-    profileUrl = await uploadImageToS3(resized, 'profile');
-  }
+  const profileUrl = profile ? await uploadProfilePhoto(profile) : undefined;
 
   await users.create({
     user_uuid: randomUUID(),
     id: input.id,
-    password: bcrypt.hashSync(input.password, HASH_ROUNDS),
+    password: await bcrypt.hash(input.password, HASH_ROUNDS),
     username: input.username,
     nickname,
     aaa_no: generation ? input.aaaNum : null,

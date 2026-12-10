@@ -20,6 +20,8 @@ export const userKeys = {
   list: (params?: UsersSearchType) =>
     [...userKeys.all, 'list', ...(params ? [params] : [])] as const,
   searchMini: (name: string) => [...userKeys.all, 'searchMini', name] as const,
+  // Outside `all`, so invalidating members never refetches (and records) a number.
+  contact: (uuid: string) => ['userContact', uuid] as const,
 };
 
 // Query options
@@ -46,6 +48,23 @@ export function useUserList(params: UsersSearchType, enabled = true) {
     queryKey: userKeys.list(params),
     queryFn: () => UserService.retrieveUsers(params),
     enabled,
+  });
+}
+
+/**
+ * A member's mobile number, fetched once `enabled` (an officer asked to see
+ * it). Each fetch is recorded by the API, so it isn't refetched on focus,
+ * and it is dropped as soon as nothing shows it.
+ */
+export function useMemberContact(userUuid: string, enabled: boolean) {
+  return useQuery({
+    queryKey: userKeys.contact(userUuid),
+    queryFn: () => UserService.retrieveContact(userUuid),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 
