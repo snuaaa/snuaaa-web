@@ -11,8 +11,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 바뀐 패키지만 검사한다. 건너뛴 job은 GitHub에서 skipped(성공)로 표시되므로
+  # 필수 status check로 걸려 있어도 PR이 막히지 않는다. 그래서 workflow의
+  # `paths` 대신 job의 `if`로 거른다.
+  # 워크스페이스 공통 파일(lockfile, 루트 설정, 이 workflow)이 바뀌면 모두 검사한다.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      community: ${{ steps.filter.outputs.community }}
+      api: ${{ steps.filter.outputs.api }}
+      home: ${{ steps.filter.outputs.home }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.prettierrc'
+              - '.github/workflows/ci.yml'
+            community:
+              - *shared
+              - 'packages/community/**'
+            api:
+              - *shared
+              - 'packages/api/**'
+            home:
+              - *shared
+              - 'packages/home/**'
+
   web:
     name: Web (lint, typecheck, build)
+    needs: changes
+    if: needs.changes.outputs.community == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,8 +73,12 @@ jobs:
       - name: Build
         run: pnpm --filter @snuaaa/community-web build
 
+  # E2E는 API를 목으로 대체하지만, API 변경이 web이 기대하는 응답과 어긋나지 않는지
+  # 보기 위해 API가 바뀌어도 돌린다.
   web-e2e:
     name: Web (e2e)
+    needs: changes
+    if: needs.changes.outputs.community == 'true' || needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +110,8 @@ jobs:
 
   home:
     name: Home (lint, typecheck, build)
+    needs: changes
+    if: needs.changes.outputs.home == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,6 +144,8 @@ jobs:
   api:
     # Keep this name: branch protection may require it as a status check.
     name: API (lint, format, build)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
