@@ -8,7 +8,13 @@ import {
   CLUB_BANK,
   FRESHMAN_FEE,
 } from '~/constants/signup';
-import { CheckRow, GuideStep, Numbered, StepBody } from './SignupSteps';
+import {
+  CheckRow,
+  GuideStep,
+  Numbered,
+  ProfilePhotoPicker,
+  StepBody,
+} from './SignupSteps';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
 
 /*
@@ -26,6 +32,7 @@ export type FreshmanInfoValues = {
   major: string;
   emailId: string;
   mobile: string;
+  profile?: File;
 };
 
 export type FreshmanPayValues = {
@@ -68,7 +75,7 @@ export function FreshmanGuideStep({
   );
 }
 
-/** 3 / 4: 이름, 입학년도, 학과, SNU 메일, 휴대폰. */
+/** 3 / 4: 이름, 입학년도, 학과, SNU 메일, 휴대폰, then a profile photo if they like. */
 export function FreshmanInfoStep({
   values,
   onChange,
@@ -169,6 +176,14 @@ export function FreshmanInfoStep({
           onChange={(e) => set({ mobile: e.target.value.trim() })}
         />
       </Field>
+      <div className="h-px bg-gray-100" />
+      <p className="text-label text-fg-muted">
+        선택 입력 · 나중에 프로필에서 바꿀 수 있어요
+      </p>
+      <ProfilePhotoPicker
+        photo={values.profile}
+        onChange={(profile) => set({ profile })}
+      />
     </StepBody>
   );
 }

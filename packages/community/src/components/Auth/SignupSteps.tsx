@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
+import { Camera } from 'lucide-react';
 
 import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
@@ -325,5 +326,57 @@ export function GuideStep({
         onChange={onAgree}
       />
     </StepBody>
+  );
+}
+
+/** 프로필 사진 (선택): a round preview and a button to pick a photo. */
+export function ProfilePhotoPicker({
+  photo,
+  onChange,
+}: {
+  photo?: File;
+  onChange: (photo: File) => void;
+}) {
+  const inputId = useId();
+  const [preview, setPreview] = useState<string>();
+
+  useEffect(() => {
+    if (!photo) return setPreview(undefined);
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  return (
+    <div className="flex items-center gap-3.5">
+      <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-gray-400">
+        {preview ? (
+          <img
+            src={preview}
+            alt="고른 프로필 사진"
+            className="size-full object-cover"
+          />
+        ) : (
+          <Camera className="size-6" strokeWidth={1.8} aria-hidden />
+        )}
+      </span>
+      <label
+        htmlFor={inputId}
+        className="flex h-10 cursor-pointer items-center rounded-md border border-gray-300 px-3.5 text-sm font-semibold hover:bg-gray-50"
+      >
+        {preview ? '다른 사진 고르기' : '프로필 사진 선택'}
+      </label>
+      <input
+        id={inputId}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onChange(file);
+          e.target.value = '';
+        }}
+      />
+    </div>
   );
 }
