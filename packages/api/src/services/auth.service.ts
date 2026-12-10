@@ -89,7 +89,7 @@ export async function logIn(
     throw new AuthenticationError(LOGIN_FAILED_MESSAGE);
   }
   const member = await users.findForLogin(loginId);
-  if (!member?.password || !bcrypt.compareSync(password, member.password)) {
+  if (!member?.password || !(await bcrypt.compare(password, member.password))) {
     throw new AuthenticationError(LOGIN_FAILED_MESSAGE);
   }
   await recordLogin(member.user_id, member.login_at);
@@ -199,7 +199,7 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
   await users.create({
     user_uuid: randomUUID(),
     id: input.id,
-    password: bcrypt.hashSync(input.password, HASH_ROUNDS),
+    password: await bcrypt.hash(input.password, HASH_ROUNDS),
     username: input.username,
     nickname,
     aaa_no: generation ? input.aaaNum : null,

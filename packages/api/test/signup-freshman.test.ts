@@ -156,6 +156,18 @@ describe('POST /api/auth/signup/freshman', () => {
     expect(await countUsers()).toBe(0);
   });
 
+  it('numbers by the year of signing up, not the entrance year', async () => {
+    const form = { ...FORM(), entranceYear: '2019' };
+
+    const response = await signUp(form);
+
+    expect(response.body.member).toMatchObject({
+      aaa_no: `${YY}AAA-001`,
+      nickname: `${YY}홍길동`,
+    });
+    expect(await signedUpMember(form.id)).toMatchObject({ col_no: '19' });
+  });
+
   it('reads a two-digit entrance year and a mobile number without dashes', async () => {
     const form = { ...FORM(), entranceYear: '24', mobile: '01098765432' };
 
@@ -180,6 +192,7 @@ describe('POST /api/auth/signup/freshman', () => {
     ['mobile', { mobile: '02-123-4567' }],
     ['id', { id: 'ab' }],
     ['password', { password: 'short1', passwordCf: 'short1' }],
+    ['password', { password: 'no space 1', passwordCf: 'no space 1' }],
     ['passwordCf', { passwordCf: 'other1234' }],
     ['agreePrivacy', { agreePrivacy: false }],
     ['agreeIntroduction', { agreeIntroduction: undefined }],
