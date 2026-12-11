@@ -10,6 +10,7 @@ import {
   guestSession,
   logIn,
   signUp,
+  uploadProfilePhoto,
 } from '../../services/auth.service';
 import { signUpFreshman } from '../../services/freshmanSignup.service';
 import { readFile } from './exhibition';
@@ -44,10 +45,7 @@ const signUpFields = z.object({
   introduction: text(),
   /** 'true' when the member agreed that 임원진 may read their mobile. */
   agreePrivacy: text(),
-});
-
-const signUpForm = signUpFields.extend({
-  profile: z.instanceof(File).optional(),
+  profileUrl: text(256),
 });
 
 // The service checks each field, so a missing one is a 400 with its name.
@@ -63,26 +61,11 @@ const freshmanSignupBody = z.object({
   agreePrivacy: z.boolean().default(false),
   agreeIntroduction: z.boolean().default(false),
   code: z.string().max(64).default(''),
+  profileUrl: z.string().max(256).optional(),
 });
 
-/** The same fields as a multipart form, with the profile photo. */
-const formFlag = z
-  .enum(['true', 'false'])
-  .transform((value) => value === 'true')
-  .optional();
-const freshmanSignupForm = z.object({
-  name: z.string().optional(),
-  entranceYear: z.string().optional(),
-  major: z.string().optional(),
-  emailId: z.string().optional(),
-  mobile: z.string().optional(),
-  id: z.string().optional(),
-  password: z.string().optional(),
-  passwordCf: z.string().optional(),
-  agreePrivacy: formFlag,
-  agreeIntroduction: formFlag,
-  code: z.string().max(64).optional(),
-  profile: z.instanceof(File).optional(),
+const profilePhotoForm = z.object({
+  image: z.instanceof(File, { message: 'Image is not attached' }),
 });
 
 const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
@@ -94,20 +77,24 @@ const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
 export const authRoutes = new Hono<AuthEnvironment>()
   .post(
     '/signup/freshman',
-    // The web sends a multipart form when there is a profile photo, and
-    // JSON works too; each validator sees `{}` for the other content type.
     zValidator('json', freshmanSignupBody, validationHook),
-    zValidator('form', freshmanSignupForm, validationHook),
-    async (context) => {
-      const { profile, ...form } = context.req.valid('form');
-      return context.json({
+    async (context) =>
+      context.json({
         success: true,
-        member: await signUpFreshman(
-          { ...context.req.valid('json'), ...form },
-          profile ? await readFile(profile) : undefined,
+        member: await signUpFreshman(context.req.valid('json')),
+      }),
+  )
+  .post(
+    // Before either signup, which then sends the URL as `profileUrl`.
+    '/signup/profile-photo',
+    zValidator('form', profilePhotoForm, validationHook),
+    async (context) =>
+      context.json({
+        success: true,
+        url: await uploadProfilePhoto(
+          await readFile(context.req.valid('form').image),
         ),
-      });
-    },
+      }),
   )
   .get('/check', requireAuth, async (context) =>
     context.json({
@@ -133,17 +120,10 @@ export const authRoutes = new Hono<AuthEnvironment>()
   })
   .post(
     '/signup',
-    // The web sends a multipart form, the profile photo included. Like
-    // Express, a JSON body works too; each validator sees `{}` for the
-    // other content type.
+    // The profile photo comes beforehand from `/signup/profile-photo`.
     zValidator('json', signUpFields, validationHook),
-    zValidator('form', signUpForm, validationHook),
     async (context) => {
-      const { profile, ...form } = context.req.valid('form');
-      await signUp(
-        { ...context.req.valid('json'), ...form },
-        profile ? await readFile(profile) : undefined,
-      );
+      await signUp(context.req.valid('json'));
       return context.json({ success: true });
     },
   )

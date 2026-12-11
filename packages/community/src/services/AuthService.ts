@@ -12,7 +12,8 @@ export interface SingUpRequest {
   email: string;
   mobile: string;
   introduction: string;
-  profile?: File;
+  /** From `uploadProfilePhoto`. */
+  profileUrl?: string;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
 }
@@ -32,7 +33,8 @@ export interface FreshmanSignupRequest {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  profile?: File;
+  /** From `uploadProfilePhoto`. */
+  profileUrl?: string;
 }
 
 export interface FreshmanMember {
@@ -87,25 +89,18 @@ const AuthService = {
   },
 
   signUp: function (data: SingUpRequest) {
-    const formData = new FormData();
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) formData.append(key, value);
-    }
-
-    return API.post('auth/signup/', formData);
+    return API.post('auth/signup/', data);
   },
 
   signUpFreshman: function (data: FreshmanSignupRequest) {
-    // A multipart form, for the profile photo; the API reads the flags as text.
+    return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
+  },
+
+  /** Uploads a profile photo before signing up; answers its URL for `profileUrl`. */
+  uploadProfilePhoto: function (photo: File) {
     const formData = new FormData();
-    for (const [key, value] of Object.entries(data)) {
-      if (value === undefined) continue;
-      formData.append(key, value instanceof File ? value : String(value));
-    }
-    return API.post<{ member: FreshmanMember }>(
-      'auth/signup/freshman',
-      formData,
-    );
+    formData.append('image', photo);
+    return API.post<{ url: string }>('auth/signup/profile-photo', formData);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

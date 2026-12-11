@@ -3,13 +3,13 @@ import { API_ORIGIN } from '../playwright.config';
 
 test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다', async ({ page }) => {
   // Signup runs without a token, so answer it here instead of the fixture.
-  const signups: string[] = [];
+  const signups: Record<string, unknown>[] = [];
   await page.route(`${API_ORIGIN}/api/auth/signup/**`, async (route) => {
     const request = route.request();
     if (request.url().includes('dupcheck')) {
       return route.fulfill({ status: 200, json: { success: true } });
     }
-    signups.push(request.postDataBuffer()?.toString('utf8') ?? '');
+    signups.push(request.postDataJSON());
     return route.fulfill({ status: 200, json: { success: true } });
   });
 
@@ -41,7 +41,7 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
 
   await expect(page.getByText('가입이 끝났어요')).toBeVisible();
   expect(signups).toHaveLength(1);
-  expect(signups[0]).toMatch(/name="agreePrivacy"\r\n\r\ntrue\r\n/);
+  expect(signups[0]).toMatchObject({ agreePrivacy: 'true' });
 });
 
 test('회원가입은 신입생 가입과 기존 회원 가입 중에서 고른다', async ({

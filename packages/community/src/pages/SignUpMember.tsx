@@ -67,11 +67,13 @@ function SignUpMember() {
 
   const submit = async () => {
     const aaaNum = info.aaaNum.trim();
+    const { profile, ...fields } = info;
     const result = await signUp(
-      async () => {
+      async (profileUrl) => {
         await AuthService.signUp({
           ...account,
-          ...info,
+          ...fields,
+          profileUrl,
           username: info.username.trim(),
           email: info.email.trim(),
           aaaNum,
@@ -80,6 +82,7 @@ function SignUpMember() {
         return true;
       },
       account,
+      profile,
       (err) => failure(err, account.id),
     );
     if (result) {

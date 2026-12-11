@@ -23,6 +23,11 @@ export const S3_RESOURCE_TYPES = [
 
 export type S3ResourceType = (typeof S3_RESOURCE_TYPES)[number];
 
+/** Where `uploadImageToS3` puts images of the type, e.g. `https://…/image/profile/`. */
+export function s3ImageUrlPrefix(resourceType: S3ResourceType) {
+  return `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/image/${resourceType}/`;
+}
+
 export async function uploadImageToS3(
   buffer: Buffer,
   resourceType: S3ResourceType,
@@ -54,9 +59,7 @@ export async function uploadImageToS3(
   await s3.send(command);
 
   // 업로드된 파일 URL 반환
-  const fileUrl = `https://${bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
-
-  return fileUrl;
+  return `${s3ImageUrlPrefix(resourceType)}${getDateString()}/${uuid}`;
 }
 
 export async function uploadFileToS3(

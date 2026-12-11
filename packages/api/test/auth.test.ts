@@ -371,22 +371,16 @@ const signupForm = (overrides: Record<string, string> = {}) => ({
   ...overrides,
 });
 
-function signUp(
-  fields: Record<string, string>,
-  profile?: { image: Buffer; contentType?: string },
-) {
+function signUp(fields: Record<string, string>) {
   // The web posts to `auth/signup/`, with a trailing slash.
-  const request = api().post('/api/auth/signup/');
-  for (const [key, value] of Object.entries(fields)) {
-    request.field(key, value);
-  }
-  if (profile) {
-    request.attach('profile', profile.image, {
-      filename: 'me.jpg',
-      contentType: profile.contentType ?? 'image/jpeg',
-    });
-  }
-  return request;
+  return api().post('/api/auth/signup/').send(fields);
+}
+
+/** Uploads a profile photo before signing up, as the web does. */
+function uploadProfilePhoto(image: Buffer, contentType = 'image/jpeg') {
+  return api()
+    .post('/api/auth/signup/profile-photo')
+    .attach('image', image, { filename: 'me.jpg', contentType });
 }
 
 const badRequest = (message: string) => ({
@@ -499,22 +493,28 @@ describe('POST /api/auth/signup', () => {
     ]);
   });
 
-  it('uploads the profile photo, 300px on its short side, and keeps its URL', async () => {
-    const response = await signUp(signupForm(), {
-      image: await jpegImage(400, 600),
-    });
+  it('keeps the URL of the profile photo uploaded beforehand', async () => {
+    const { url } = (await uploadProfilePhoto(await jpegImage())).body;
+
+    const response = await signUp(signupForm({ profileUrl: url }));
 
     expect(response.status).toBe(200);
-    const [key] = s3UploadKeys();
-    expect(key).toMatch(/^image\/profile\/\d{8}\/[0-9a-f-]{36}$/);
-    const [uploaded] = s3Mock.commandCalls(PutObjectCommand);
-    expect(
-      await sharp(uploaded.args[0].input.Body as Buffer).metadata(),
-    ).toEqual(expect.objectContaining({ width: 300, height: 450 }));
-    const url = `https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/${key}`;
     expect(await usersWithLoginId('newbie')).toEqual([
       expect.objectContaining({ profile_path: url, profile_url: url }),
     ]);
+  });
+
+  it('refuses a profile URL that is not an uploaded profile photo with 400', async () => {
+    for (const profileUrl of [
+      'https://example.com/me.jpg',
+      'https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/image/photo/20261211/0c6e2a5c-6b8e-4f6e-9d8a-2f1d3c4b5a69',
+    ]) {
+      const response = await signUp(signupForm({ profileUrl }));
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual(badRequest('profileUrl is not valid'));
+    }
+    expect(await usersWithLoginId('newbie')).toEqual([]);
   });
 
   it.each([
@@ -558,18 +558,6 @@ describe('POST /api/auth/signup', () => {
 });
 
 describe('POST /api/auth/signup after the move', () => {
-  it('refuses a profile photo that is not an image with 400', async () => {
-    const response = await signUp(signupForm(), {
-      image: Buffer.from('not an image'),
-      contentType: 'text/plain',
-    });
-
-    expect(response.status).toBe(400);
-    expect(response.body).toEqual(badRequest('Image is not valid'));
-    expect(s3UploadKeys()).toEqual([]);
-    expect(await usersWithLoginId('newbie')).toEqual([]);
-  });
-
   it.each([
     ['an id longer than 16', { id: 'a'.repeat(17) }],
     ['a name too long for the nickname', { username: '가'.repeat(15) }],
@@ -580,6 +568,37 @@ describe('POST /api/auth/signup after the move', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error).toBe('BAD_REQUEST');
+  });
+});
+
+describe('POST /api/auth/signup/profile-photo', () => {
+  it('uploads the photo 300px on its short side and answers its URL, without a token', async () => {
+    const response = await uploadProfilePhoto(await jpegImage(400, 600));
+
+    expect(response.status).toBe(200);
+    const [key] = s3UploadKeys();
+    expect(key).toMatch(/^image\/profile\/\d{8}\/[0-9a-f-]{36}$/);
+    expect(response.body).toEqual({
+      success: true,
+      url: `https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/${key}`,
+    });
+    const [uploaded] = s3Mock.commandCalls(PutObjectCommand);
+    expect(
+      await sharp(uploaded.args[0].input.Body as Buffer).metadata(),
+    ).toEqual(expect.objectContaining({ width: 300, height: 450 }));
+  });
+
+  it('refuses a file that is not an image, or no file, with 400', async () => {
+    const notImage = await uploadProfilePhoto(
+      Buffer.from('not an image'),
+      'text/plain',
+    );
+    const missing = await api().post('/api/auth/signup/profile-photo');
+
+    expect(notImage.status).toBe(400);
+    expect(notImage.body).toEqual(badRequest('Image is not valid'));
+    expect(missing.status).toBe(400);
+    expect(s3UploadKeys()).toEqual([]);
   });
 });
 

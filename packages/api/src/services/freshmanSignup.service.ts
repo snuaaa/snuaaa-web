@@ -1,11 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomUUID, timingSafeEqual } from 'crypto';
-import type { Executor } from '../db/client';
 import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { uploadProfilePhoto } from './auth.service';
+import { signupProfileUrl } from './auth.service';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
@@ -70,6 +69,8 @@ export type FreshmanSignupInput = {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
+  /** From `POST /auth/signup/profile-photo`. */
+  profileUrl?: string;
 };
 
 /** Throws 400 with the field's name unless the form is valid; answers it cleaned. */
@@ -107,15 +108,14 @@ function validate(input: FreshmanSignupInput) {
  * Numbers are taken under the club number lock, from the largest given so
  * far (members who left included), so two freshmen signing up at once get two
  * numbers and none is skipped. Answers the number and the nickname.
- * The profile photo, if any, is uploaded only once the code is right.
+ * The profile photo, if any, was uploaded beforehand and comes as its URL.
  *
  * Throws 403 when freshman signup is closed, 400 for an invalid field, a wrong
- * code (code 2002) or a photo that is not an image, and 409 when the login id
- * or the email is taken.
+ * code (code 2002) or a profile URL not from `uploadProfilePhoto`, and 409
+ * when the login id or the email is taken.
  */
 export async function signUpFreshman(
   input: FreshmanSignupInput,
-  profile?: Buffer,
   now = new Date(),
 ) {
   const expected = process.env.FRESHMAN_SIGNUP_CODE;
@@ -135,23 +135,18 @@ export async function signUpFreshman(
   if (nickname.length > NICKNAME_MAX_LENGTH) {
     throw new BadRequestError('name is not valid');
   }
-  const assertFree = async (executor?: Executor) => {
-    if (await users.isLoginIdTaken(input.id, executor)) {
-      throw new ConflictError('id is taken', { code: LOGIN_ID_TAKEN_CODE });
-    }
-    if (await users.isEmailTaken(fields.email, executor)) {
-      throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
-    }
-  };
-  // Check before the upload too, so a taken id leaves no photo in S3.
-  await assertFree();
-  // Before the transaction: these are the slow parts.
-  const profileUrl = profile ? await uploadProfilePhoto(profile) : undefined;
+  const profileUrl = signupProfileUrl(input.profileUrl);
+  // Hash before the transaction: it is the slow part.
   const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
 
   return withTransaction(async (transaction) => {
     await users.lockClubNumbers(transaction);
-    await assertFree(transaction);
+    if (await users.isLoginIdTaken(input.id, transaction)) {
+      throw new ConflictError('id is taken', { code: LOGIN_ID_TAKEN_CODE });
+    }
+    if (await users.isEmailTaken(fields.email, transaction)) {
+      throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
+    }
     const sequence =
       (await users.maxClubNumberSequence(generation, transaction)) + 1;
     const aaaNo = `${generation}AAA-${String(sequence).padStart(3, '0')}`;

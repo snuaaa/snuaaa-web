@@ -628,9 +628,8 @@ describe('GET /api/user/:user_uuid/contact', () => {
       mobile: '010-1234-5678',
       agreePrivacy: 'true',
     };
-    const request = api().post('/api/auth/signup');
-    for (const [key, value] of Object.entries(form)) request.field(key, value);
-    expect((await request).status).toBe(200);
+    const response = await api().post('/api/auth/signup').send(form);
+    expect(response.status).toBe(200);
     const login = await api()
       .post('/api/auth/login')
       .send({ id: 'newbie', password: 'secret12' });

@@ -70,17 +70,20 @@ function SignUpFreshman() {
   const [done, setDone] = useState<SignedUp | null>(null);
 
   const submit = async () => {
+    const { profile, ...fields } = info;
     const result = await signUp(
-      () =>
+      (profileUrl) =>
         AuthService.signUpFreshman({
-          ...info,
-          name: info.name.trim(),
-          major: info.major.trim(),
+          ...fields,
+          name: fields.name.trim(),
+          major: fields.major.trim(),
           ...account,
           ...pay,
           agreePrivacy,
+          profileUrl,
         }),
       account,
+      profile,
       (err) => {
         // Someone took the id since the account step: go back to change it.
         if (

@@ -6,7 +6,7 @@ import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
 import { resizeImageBuffer } from '../utils/resize';
 import { createToken, type JWTPayload } from '../utils/token';
-import { uploadImageToS3 } from '../utils/upload';
+import { s3ImageUrlPrefix, uploadImageToS3 } from '../utils/upload';
 import {
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
@@ -146,11 +146,14 @@ export type SignUpInput = {
   introduction?: string;
   /** 'true' when the member agreed that 임원진 may read their mobile. */
   agreePrivacy?: string;
+  /** From `POST /auth/signup/profile-photo`. */
+  profileUrl?: string;
 };
 
 /**
- * Resizes a new member's profile photo and uploads it to S3; answers its URL.
- * Throws 400 when the file is not an image.
+ * Resizes a new member's profile photo and uploads it to S3; answers its URL
+ * (`POST /auth/signup/profile-photo`, before the signup itself, which sends
+ * the URL). Throws 400 when the file is not an image.
  */
 export async function uploadProfilePhoto(photo: Buffer) {
   let resized: Buffer;
@@ -165,11 +168,26 @@ export async function uploadProfilePhoto(photo: Buffer) {
 }
 
 /**
- * Creates a member, with the profile photo when one is attached. A valid
+ * The profile photo URL a signup sent, or undefined without one. Throws 400
+ * unless it is a photo `uploadProfilePhoto` put in S3, so a member can't
+ * point their profile at any address.
+ */
+export function signupProfileUrl(url: string | undefined) {
+  if (!url) return undefined;
+  const prefix = s3ImageUrlPrefix('profile');
+  const key = url.startsWith(prefix) ? url.slice(prefix.length) : '';
+  if (!/^[0-9]{8}\/[0-9a-f-]{36}$/.test(key)) {
+    throw new BadRequestError('profileUrl is not valid');
+  }
+  return url;
+}
+
+/**
+ * Creates a member, with the profile photo uploaded beforehand. A valid
  * club number gives the nickname its generation and grade 8; any other
  * club number is dropped and the member starts at grade 9.
  */
-export async function signUp(input: SignUpInput, profile?: Buffer) {
+export async function signUp(input: SignUpInput) {
   if (
     !input.id ||
     !LOGIN_ID.test(input.id) ||
@@ -194,7 +212,7 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     throw new BadRequestError('username is too long');
   }
 
-  const profileUrl = profile ? await uploadProfilePhoto(profile) : undefined;
+  const profileUrl = signupProfileUrl(input.profileUrl);
 
   await users.create({
     user_uuid: randomUUID(),

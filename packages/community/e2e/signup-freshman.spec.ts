@@ -6,26 +6,28 @@ import { CLUB_ACCOUNT_NUMBER, CLUB_BANK } from '../src/constants/signup';
 const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
 
-/** The text fields of a multipart body, and whether it has a profile photo. */
-function readForm(body: string) {
-  const fields: Record<string, unknown> = {};
-  const field = /name="([^"]+)"\r\n\r\n([^\r]*)\r\n/g;
-  let match;
-  while ((match = field.exec(body))) fields[match[1]] = match[2];
-  if (/name="profile"; filename=/.test(body)) fields.profile = 'photo';
-  return fields;
-}
+const PHOTO_URL =
+  'https://snuaaa.s3.ap-northeast-2.amazonaws.com/image/profile/20261211/photo';
 
 /** Answers the freshman signup endpoints, which run without a token. */
 async function mockFreshmanSignup(page: Page) {
   const signups: Record<string, unknown>[] = [];
+  const photos: string[] = [];
   await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
     route.fulfill({ status: 200, json: { success: true } }),
   );
+  await page.route(
+    `${API_ORIGIN}/api/auth/signup/profile-photo`,
+    async (route) => {
+      photos.push(route.request().headers()['content-type'] ?? '');
+      return route.fulfill({
+        status: 200,
+        json: { success: true, url: PHOTO_URL },
+      });
+    },
+  );
   await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
-    const body = readForm(
-      route.request().postDataBuffer()?.toString('utf8') ?? '',
-    );
+    const body = route.request().postDataJSON();
     signups.push(body);
     if (body.code !== '3417') {
       return route.fulfill({
@@ -46,13 +48,13 @@ async function mockFreshmanSignup(page: Page) {
       },
     });
   });
-  return signups;
+  return { signups, photos };
 }
 
 test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝난다', async ({
   page,
 }) => {
-  const signups = await mockFreshmanSignup(page);
+  const { signups, photos } = await mockFreshmanSignup(page);
   await page.goto('/auth/login');
   await page
     .getByRole('link', { name: '회원가입' })
@@ -119,9 +121,12 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     id: 'newbie',
     password: 'secret1234',
     passwordCf: 'secret1234',
-    agreePrivacy: 'true',
-    agreeIntroduction: 'true',
+    agreePrivacy: true,
+    agreeIntroduction: true,
     code: '3417',
-    profile: 'photo',
+    profileUrl: PHOTO_URL,
   });
+  // The photo went up once, before the first try, as a multipart form.
+  expect(photos).toHaveLength(1);
+  expect(photos[0]).toMatch(/^multipart\/form-data/);
 });

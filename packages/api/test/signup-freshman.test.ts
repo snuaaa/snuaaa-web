@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { s3UploadKeys } from './helpers/aws';
 import { api } from './helpers/request';
 import { createUser } from './helpers/factories';
 import {
@@ -41,24 +40,6 @@ const FORM = () => {
 
 const signUp = (body: Record<string, unknown>) =>
   api().post('/api/auth/signup/freshman').send(body);
-
-/** The form as the web sends it with a profile photo: multipart, flags as text. */
-function signUpWithPhoto(
-  body: Record<string, unknown>,
-  photo?: { image: Buffer; contentType?: string },
-) {
-  const request = api().post('/api/auth/signup/freshman');
-  for (const [key, value] of Object.entries(body)) {
-    request.field(key, String(value));
-  }
-  if (photo) {
-    request.attach('profile', photo.image, {
-      filename: 'me.jpg',
-      contentType: photo.contentType ?? 'image/jpeg',
-    });
-  }
-  return request;
-}
 
 const signupCode = process.env.FRESHMAN_SIGNUP_CODE;
 afterEach(() => {
@@ -224,51 +205,29 @@ describe('POST /api/auth/signup/freshman', () => {
     expect(await countUsers()).toBe(1);
   });
 
-  it('takes a profile photo in a multipart form and keeps its URL', async () => {
-    const form = FORM();
+  it('keeps the URL of the profile photo uploaded beforehand', async () => {
+    const photo = await api()
+      .post('/api/auth/signup/profile-photo')
+      .attach('image', await jpegImage(), 'me.jpg');
+    const form = { ...FORM(), profileUrl: photo.body.url };
 
-    const response = await signUpWithPhoto(form, {
-      image: await jpegImage(400, 600),
-    });
-
-    expect(response.status).toBe(200);
-    expect(response.body.member.aaa_no).toBe(`${YY}AAA-001`);
-    const [key] = s3UploadKeys();
-    expect(key).toMatch(/^image\/profile\//);
-    const url = `https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/${key}`;
+    expect((await signUp(form)).status).toBe(200);
     expect(await usersWithLoginId(form.id)).toEqual([
-      expect.objectContaining({ profile_path: url, profile_url: url }),
+      expect.objectContaining({
+        profile_path: photo.body.url,
+        profile_url: photo.body.url,
+      }),
     ]);
   });
 
-  it('takes a multipart form without a photo, with the agreements as text', async () => {
-    const response = await signUpWithPhoto(FORM());
-
-    expect(response.status).toBe(200);
-    expect(s3UploadKeys()).toEqual([]);
-  });
-
-  it('uploads no photo when the code is wrong or the id is taken', async () => {
-    await createUser({ id: 'taken' });
-    const photo = { image: await jpegImage() };
-
-    const wrongCode = await signUpWithPhoto({ ...FORM(), code: '0000' }, photo);
-    const takenId = await signUpWithPhoto({ ...FORM(), id: 'taken' }, photo);
-
-    expect(wrongCode.status).toBe(400);
-    expect(takenId.status).toBe(409);
-    expect(s3UploadKeys()).toEqual([]);
-    expect(await countUsers()).toBe(1);
-  });
-
-  it('refuses a photo that is not an image with 400', async () => {
-    const response = await signUpWithPhoto(FORM(), {
-      image: Buffer.from('not an image'),
-      contentType: 'text/plain',
+  it('refuses a profile URL that is not an uploaded profile photo with 400', async () => {
+    const response = await signUp({
+      ...FORM(),
+      profileUrl: 'https://example.com/me.jpg',
     });
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toBe('Image is not valid');
+    expect(response.body.message).toBe('profileUrl is not valid');
     expect(await countUsers()).toBe(0);
   });
 });
