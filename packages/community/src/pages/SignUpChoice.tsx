@@ -51,11 +51,10 @@ function SignUpChoice() {
           회원가입
         </h1>
         <Choice to="/auth/signup/freshman" title="신입생 가입">
-          이번에 새로 들어온 신입생이에요. 회비를 내고 정회원에게 코드를 받으면
-          가입번호가 자동으로 정해져요.
+          동아리에 새로 가입하려는 분
         </Choice>
-        <Choice to="/auth/signup/member" title="기존 회원 가입 (정회원 · OB)">
-          이미 가입번호가 있어요. 가입번호를 직접 입력해서 계정을 만들어요.
+        <Choice to="/auth/signup/member" title="기존 회원 가입">
+          기존 동아리원 (정회원 · OB)
         </Choice>
       </div>
     </AuthLayout>
