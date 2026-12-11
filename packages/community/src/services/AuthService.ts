@@ -12,7 +12,7 @@ export interface SingUpRequest {
   email: string;
   mobile: string;
   introduction: string;
-  /** From `uploadProfilePhoto`. */
+  /** From `UploadService.uploadProfilePhoto`. */
   profileUrl?: string;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
@@ -33,7 +33,7 @@ export interface FreshmanSignupRequest {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  /** From `uploadProfilePhoto`. */
+  /** From `UploadService.uploadProfilePhoto`. */
   profileUrl?: string;
 }
 
@@ -94,13 +94,6 @@ const AuthService = {
 
   signUpFreshman: function (data: FreshmanSignupRequest) {
     return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
-  },
-
-  /** Uploads a profile photo before signing up; answers its URL for `profileUrl`. */
-  uploadProfilePhoto: function (photo: File) {
-    const formData = new FormData();
-    formData.append('image', photo);
-    return API.post<{ url: string }>('auth/signup/profile-photo', formData);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

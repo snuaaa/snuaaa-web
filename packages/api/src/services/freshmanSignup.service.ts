@@ -4,7 +4,7 @@ import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { signupProfileUrl } from './auth.service';
+import { uploadedProfilePhotoUrl } from './upload.service';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
@@ -69,7 +69,7 @@ export type FreshmanSignupInput = {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  /** From `POST /auth/signup/profile-photo`. */
+  /** From `POST /upload/profile-photo`. */
   profileUrl?: string;
 };
 
@@ -135,7 +135,7 @@ export async function signUpFreshman(
   if (nickname.length > NICKNAME_MAX_LENGTH) {
     throw new BadRequestError('name is not valid');
   }
-  const profileUrl = signupProfileUrl(input.profileUrl);
+  const profileUrl = uploadedProfilePhotoUrl(input.profileUrl);
   // Hash before the transaction: it is the slow part.
   const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
 

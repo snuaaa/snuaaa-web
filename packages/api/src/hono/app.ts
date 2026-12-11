@@ -16,7 +16,7 @@ import { officerRoutes } from './routes/officer';
 import { photoRoutes } from './routes/photo';
 import { photoboardRoutes } from './routes/photoboard';
 import { postRoutes } from './routes/post';
-import { uploadRoutes } from './routes/upload';
+import { publicUploadRoutes, uploadRoutes } from './routes/upload';
 import { userRoutes } from './routes/user';
 import { userinfoReminderRoutes, userinfoRoutes } from './routes/userinfo';
 
@@ -81,6 +81,8 @@ export const honoApp = new Hono({ strict: false })
   .route('/photo', photoRoutes)
   .route('/photoboard', photoboardRoutes)
   .route('/post', postRoutes)
+  // Before the upload routes, whose token check covers all of `/upload`.
+  .route('/upload', publicUploadRoutes)
   .route('/upload', uploadRoutes)
   .route('/user', userRoutes)
   // Before the member routes, whose token check covers all of `/userinfo`,

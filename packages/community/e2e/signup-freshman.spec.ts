@@ -16,16 +16,13 @@ async function mockFreshmanSignup(page: Page) {
   await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
     route.fulfill({ status: 200, json: { success: true } }),
   );
-  await page.route(
-    `${API_ORIGIN}/api/auth/signup/profile-photo`,
-    async (route) => {
-      photos.push(route.request().headers()['content-type'] ?? '');
-      return route.fulfill({
-        status: 200,
-        json: { success: true, url: PHOTO_URL },
-      });
-    },
-  );
+  await page.route(`${API_ORIGIN}/api/upload/profile-photo`, async (route) => {
+    photos.push(route.request().headers()['content-type'] ?? '');
+    return route.fulfill({
+      status: 200,
+      json: { success: true, url: PHOTO_URL },
+    });
+  });
   await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
     const body = route.request().postDataJSON();
     signups.push(body);

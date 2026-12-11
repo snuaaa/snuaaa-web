@@ -4,9 +4,8 @@ import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { resizeImageBuffer } from '../utils/resize';
+import { uploadedProfilePhotoUrl } from './upload.service';
 import { createToken, type JWTPayload } from '../utils/token';
-import { s3ImageUrlPrefix, uploadImageToS3 } from '../utils/upload';
 import {
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
@@ -30,7 +29,6 @@ const HASH_ROUNDS = 8;
 const LOGIN_ID = /^[a-zA-Z0-9]+$/;
 const LOGIN_ID_MAX_LENGTH = 16;
 const PASSWORD_MIN_LENGTH = 4;
-const PROFILE_SHORT_SIDE = 300;
 
 /** A guest's session: a token anyone may have, for the public pages. */
 export async function guestSession() {
@@ -146,41 +144,9 @@ export type SignUpInput = {
   introduction?: string;
   /** 'true' when the member agreed that 임원진 may read their mobile. */
   agreePrivacy?: string;
-  /** From `POST /auth/signup/profile-photo`. */
+  /** From `POST /upload/profile-photo`. */
   profileUrl?: string;
 };
-
-/**
- * Resizes a new member's profile photo and uploads it to S3; answers its URL
- * (`POST /auth/signup/profile-photo`, before the signup itself, which sends
- * the URL). Throws 400 when the file is not an image.
- */
-export async function uploadProfilePhoto(photo: Buffer) {
-  let resized: Buffer;
-  try {
-    resized = await resizeImageBuffer(photo, {
-      shortSideSize: PROFILE_SHORT_SIDE,
-    });
-  } catch {
-    throw new BadRequestError('Image is not valid');
-  }
-  return uploadImageToS3(resized, 'profile');
-}
-
-/**
- * The profile photo URL a signup sent, or undefined without one. Throws 400
- * unless it is a photo `uploadProfilePhoto` put in S3, so a member can't
- * point their profile at any address.
- */
-export function signupProfileUrl(url: string | undefined) {
-  if (!url) return undefined;
-  const prefix = s3ImageUrlPrefix('profile');
-  const key = url.startsWith(prefix) ? url.slice(prefix.length) : '';
-  if (!/^[0-9]{8}\/[0-9a-f-]{36}$/.test(key)) {
-    throw new BadRequestError('profileUrl is not valid');
-  }
-  return url;
-}
 
 /**
  * Creates a member, with the profile photo uploaded beforehand. A valid
@@ -212,7 +178,7 @@ export async function signUp(input: SignUpInput) {
     throw new BadRequestError('username is too long');
   }
 
-  const profileUrl = signupProfileUrl(input.profileUrl);
+  const profileUrl = uploadedProfilePhotoUrl(input.profileUrl);
 
   await users.create({
     user_uuid: randomUUID(),

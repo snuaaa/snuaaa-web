@@ -154,3 +154,41 @@ describe('image upload after the move', () => {
     expect(response.status).toBe(404);
   });
 });
+
+/** A profile photo upload, which needs no token (`/upload/profile-photo`). */
+function uploadProfilePhoto(image: Buffer, contentType = 'image/jpeg') {
+  return api()
+    .post('/api/upload/profile-photo')
+    .attach('image', image, { filename: 'me.jpg', contentType });
+}
+
+describe('POST /api/upload/profile-photo', () => {
+  it('uploads the photo 300px on its short side and answers its URL, without a token', async () => {
+    const response = await uploadProfilePhoto(await jpegImage(400, 600));
+
+    expect(response.status).toBe(200);
+    const [key] = s3UploadKeys();
+    expect(key).toMatch(/^image\/profile\/\d{8}\/[0-9a-f-]{36}$/);
+    expect(response.body).toEqual({
+      success: true,
+      url: `https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/${key}`,
+    });
+    const [uploaded] = s3Mock.commandCalls(PutObjectCommand);
+    expect(
+      await sharp(uploaded.args[0].input.Body as Buffer).metadata(),
+    ).toEqual(expect.objectContaining({ width: 300, height: 450 }));
+  });
+
+  it('refuses a file that is not an image, or no file, with 400', async () => {
+    const notImage = await uploadProfilePhoto(
+      Buffer.from('not an image'),
+      'text/plain',
+    );
+    const missing = await api().post('/api/upload/profile-photo');
+
+    expect(notImage.status).toBe(400);
+    expect(notImage.body).toMatchObject({ message: 'Image is not valid' });
+    expect(missing.status).toBe(400);
+    expect(s3UploadKeys()).toEqual([]);
+  });
+});

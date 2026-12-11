@@ -207,7 +207,7 @@ describe('POST /api/auth/signup/freshman', () => {
 
   it('keeps the URL of the profile photo uploaded beforehand', async () => {
     const photo = await api()
-      .post('/api/auth/signup/profile-photo')
+      .post('/api/upload/profile-photo')
       .attach('image', await jpegImage(), 'me.jpg');
     const form = { ...FORM(), profileUrl: photo.body.url };
 

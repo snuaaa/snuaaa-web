@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import useAuth from '~/hooks/useAuth';
 import AuthService from '~/services/AuthService';
+import UploadService from '~/services/UploadService';
 
 const PHOTO_FAILED =
   '프로필 사진을 올리지 못했어요. 다른 사진을 고르거나 사진 없이 가입해 주세요.';
@@ -9,7 +10,7 @@ const PHOTO_FAILED =
 /**
  * Sends a signup, then signs the new member in so 시작하기 goes straight to
  * the site. If signing in fails, the done screen sends them to log in.
- * A profile photo goes up first (`uploadProfilePhoto`), and the signup sends
+ * A profile photo goes up first (`UploadService.uploadProfilePhoto`), and the signup sends
  * its URL; a retry with the same photo reuses the URL.
  */
 export default function useSignUp() {
@@ -21,7 +22,7 @@ export default function useSignUp() {
 
   const uploadPhoto = async (photo: File) => {
     if (uploaded.current?.photo !== photo) {
-      const { data } = await AuthService.uploadProfilePhoto(photo);
+      const { data } = await UploadService.uploadProfilePhoto(photo);
       uploaded.current = { photo, url: data.url };
     }
     return uploaded.current.url;

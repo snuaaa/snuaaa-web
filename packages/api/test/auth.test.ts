@@ -1,9 +1,6 @@
-import { PutObjectCommand } from '@aws-sdk/client-s3';
 import jwt from 'jsonwebtoken';
-import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
-import { s3Mock, s3UploadKeys } from './helpers/aws';
 import {
   deleteUser,
   loginHistoryOf,
@@ -379,7 +376,7 @@ function signUp(fields: Record<string, string>) {
 /** Uploads a profile photo before signing up, as the web does. */
 function uploadProfilePhoto(image: Buffer, contentType = 'image/jpeg') {
   return api()
-    .post('/api/auth/signup/profile-photo')
+    .post('/api/upload/profile-photo')
     .attach('image', image, { filename: 'me.jpg', contentType });
 }
 
@@ -568,37 +565,6 @@ describe('POST /api/auth/signup after the move', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error).toBe('BAD_REQUEST');
-  });
-});
-
-describe('POST /api/auth/signup/profile-photo', () => {
-  it('uploads the photo 300px on its short side and answers its URL, without a token', async () => {
-    const response = await uploadProfilePhoto(await jpegImage(400, 600));
-
-    expect(response.status).toBe(200);
-    const [key] = s3UploadKeys();
-    expect(key).toMatch(/^image\/profile\/\d{8}\/[0-9a-f-]{36}$/);
-    expect(response.body).toEqual({
-      success: true,
-      url: `https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/${key}`,
-    });
-    const [uploaded] = s3Mock.commandCalls(PutObjectCommand);
-    expect(
-      await sharp(uploaded.args[0].input.Body as Buffer).metadata(),
-    ).toEqual(expect.objectContaining({ width: 300, height: 450 }));
-  });
-
-  it('refuses a file that is not an image, or no file, with 400', async () => {
-    const notImage = await uploadProfilePhoto(
-      Buffer.from('not an image'),
-      'text/plain',
-    );
-    const missing = await api().post('/api/auth/signup/profile-photo');
-
-    expect(notImage.status).toBe(400);
-    expect(notImage.body).toEqual(badRequest('Image is not valid'));
-    expect(missing.status).toBe(400);
-    expect(s3UploadKeys()).toEqual([]);
   });
 });
 
