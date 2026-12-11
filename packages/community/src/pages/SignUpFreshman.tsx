@@ -61,7 +61,8 @@ function failure(err: unknown) {
  * number of the year.
  */
 function SignUpFreshman() {
-  const { signUp, submitting, error, setError, loggedIn } = useSignUp();
+  const { signUp, submitting, error, setError, loggedIn, photoFailed } =
+    useSignUp();
   const [step, setStep] = useState<Step>('guide');
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [account, setAccount] = useState(emptyAccount);
@@ -72,7 +73,7 @@ function SignUpFreshman() {
   const submit = async () => {
     const { profile, ...fields } = info;
     const result = await signUp(
-      (profileUrl) =>
+      () =>
         AuthService.signUpFreshman({
           ...fields,
           name: fields.name.trim(),
@@ -80,7 +81,6 @@ function SignUpFreshman() {
           ...account,
           ...pay,
           agreePrivacy,
-          profileUrl,
         }),
       account,
       profile,
@@ -114,6 +114,7 @@ function SignUpFreshman() {
       done={done}
       doneNote="동아리방에서 자기소개서를 써 주세요."
       loggedIn={loggedIn}
+      photoFailed={photoFailed}
     >
       {step === 'guide' && (
         <FreshmanGuideStep

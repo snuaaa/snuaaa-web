@@ -4,7 +4,6 @@ import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { uploadedProfilePhotoUrl } from './upload.service';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
@@ -69,8 +68,6 @@ export type FreshmanSignupInput = {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  /** From `POST /upload/profile-photo`. */
-  profileUrl?: string;
 };
 
 /** Throws 400 with the field's name unless the form is valid; answers it cleaned. */
@@ -108,11 +105,10 @@ function validate(input: FreshmanSignupInput) {
  * Numbers are taken under the club number lock, from the largest given so
  * far (members who left included), so two freshmen signing up at once get two
  * numbers and none is skipped. Answers the number and the nickname.
- * The profile photo, if any, was uploaded beforehand and comes as its URL.
+ * The web adds the profile photo once the member is signed in.
  *
  * Throws 403 when freshman signup is closed, 400 for an invalid field, a wrong
- * code (code 2002) or a profile URL not from `uploadProfilePhoto`, and 409
- * when the login id or the email is taken.
+ * code (code 2002), and 409 when the login id or the email is taken.
  */
 export async function signUpFreshman(
   input: FreshmanSignupInput,
@@ -135,7 +131,6 @@ export async function signUpFreshman(
   if (nickname.length > NICKNAME_MAX_LENGTH) {
     throw new BadRequestError('name is not valid');
   }
-  const profileUrl = uploadedProfilePhotoUrl(input.profileUrl);
   // Hash before the transaction: it is the slow part.
   const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
 
@@ -163,8 +158,6 @@ export async function signUpFreshman(
         email: fields.email,
         mobile: encrypt(fields.mobile),
         privacy_agreed_at: now,
-        profile_path: profileUrl,
-        profile_url: profileUrl,
         grade: MEMBER_GRADE,
         level: 0,
       },

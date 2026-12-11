@@ -9,7 +9,6 @@ import {
   usersWithLoginId,
 } from './helpers/db';
 import { bearer, createUser, DEFAULT_PASSWORD } from './helpers/factories';
-import { jpegImage } from './helpers/files';
 
 describe('POST /api/auth/login', () => {
   it('returns a token and the user without the password', async () => {
@@ -373,13 +372,6 @@ function signUp(fields: Record<string, string>) {
   return api().post('/api/auth/signup/').send(fields);
 }
 
-/** Uploads a profile photo before signing up, as the web does. */
-function uploadProfilePhoto(image: Buffer, contentType = 'image/jpeg') {
-  return api()
-    .post('/api/upload/profile-photo')
-    .attach('image', image, { filename: 'me.jpg', contentType });
-}
-
 const badRequest = (message: string) => ({
   success: false,
   error: 'BAD_REQUEST',
@@ -488,30 +480,6 @@ describe('POST /api/auth/signup', () => {
         introduction: '',
       }),
     ]);
-  });
-
-  it('keeps the URL of the profile photo uploaded beforehand', async () => {
-    const { url } = (await uploadProfilePhoto(await jpegImage())).body;
-
-    const response = await signUp(signupForm({ profileUrl: url }));
-
-    expect(response.status).toBe(200);
-    expect(await usersWithLoginId('newbie')).toEqual([
-      expect.objectContaining({ profile_path: url, profile_url: url }),
-    ]);
-  });
-
-  it('refuses a profile URL that is not an uploaded profile photo with 400', async () => {
-    for (const profileUrl of [
-      'https://example.com/me.jpg',
-      'https://snuaaa-test.s3.ap-northeast-2.amazonaws.com/image/photo/20261211/0c6e2a5c-6b8e-4f6e-9d8a-2f1d3c4b5a69',
-    ]) {
-      const response = await signUp(signupForm({ profileUrl }));
-
-      expect(response.status).toBe(400);
-      expect(response.body).toEqual(badRequest('profileUrl is not valid'));
-    }
-    expect(await usersWithLoginId('newbie')).toEqual([]);
   });
 
   it.each([

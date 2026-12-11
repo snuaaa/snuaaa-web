@@ -190,10 +190,12 @@ function SignupDone({
   member,
   note,
   loggedIn,
+  photoFailed,
 }: {
   member: SignedUp;
   note?: string;
   loggedIn: boolean;
+  photoFailed: boolean;
 }) {
   const navigate = useNavigate();
   return (
@@ -231,6 +233,11 @@ function SignupDone({
         {note && (
           <p className="text-caption text-navy-300 md:text-fg-muted">{note}</p>
         )}
+        {photoFailed && (
+          <p className="text-caption text-navy-300 md:text-fg-muted">
+            프로필 사진은 올리지 못했어요. 내 정보 수정에서 다시 올려 주세요.
+          </p>
+        )}
       </div>
       <Button
         block
@@ -259,6 +266,7 @@ export function SignupFlow<Step extends string>({
   done,
   doneNote,
   loggedIn,
+  photoFailed = false,
   children,
 }: {
   label: string;
@@ -269,13 +277,20 @@ export function SignupFlow<Step extends string>({
   done: SignedUp | null;
   doneNote?: string;
   loggedIn: boolean;
+  /** The account was made, but the profile photo didn't go up. */
+  photoFailed?: boolean;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   if (done) {
     return (
       <AuthLayout mobile="night">
-        <SignupDone member={done} note={doneNote} loggedIn={loggedIn} />
+        <SignupDone
+          member={done}
+          note={doneNote}
+          loggedIn={loggedIn}
+          photoFailed={photoFailed}
+        />
       </AuthLayout>
     );
   }

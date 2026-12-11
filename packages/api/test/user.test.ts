@@ -118,6 +118,20 @@ describe('PATCH /api/user', () => {
     });
   });
 
+  it('sets only the profile photo, keeping the grade, as the web does right after signup', async () => {
+    const user = await createUser({ grade: 8, aaa_no: '26AAA-001' });
+    const before = await profileOf(user);
+    const url = 'https://bucket.example.com/image/profile/20261211/new';
+
+    await edit(user, { profile_url: url, profile_path: url });
+
+    expect(await profileOf(user)).toEqual({
+      ...before,
+      profile_url: url,
+      profile_path: url,
+    });
+  });
+
   it('takes a number as the college number', async () => {
     const user = await createUser();
 

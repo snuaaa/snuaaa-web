@@ -12,8 +12,6 @@ export interface SingUpRequest {
   email: string;
   mobile: string;
   introduction: string;
-  /** From `UploadService.uploadProfilePhoto`. */
-  profileUrl?: string;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
 }
@@ -33,8 +31,6 @@ export interface FreshmanSignupRequest {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  /** From `UploadService.uploadProfilePhoto`. */
-  profileUrl?: string;
 }
 
 export interface FreshmanMember {

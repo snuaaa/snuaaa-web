@@ -1,13 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
 import { createUser } from './helpers/factories';
-import {
-  countUsers,
-  signedUpMember,
-  softDeleteUser,
-  usersWithLoginId,
-} from './helpers/db';
-import { jpegImage } from './helpers/files';
+import { countUsers, signedUpMember, softDeleteUser } from './helpers/db';
 
 /*
  * 신입생 가입: the freshman signup (`/auth/signup/freshman` on the web). The account is
@@ -203,31 +197,5 @@ describe('POST /api/auth/signup/freshman', () => {
       code: 2004,
     });
     expect(await countUsers()).toBe(1);
-  });
-
-  it('keeps the URL of the profile photo uploaded beforehand', async () => {
-    const photo = await api()
-      .post('/api/upload/profile-photo')
-      .attach('image', await jpegImage(), 'me.jpg');
-    const form = { ...FORM(), profileUrl: photo.body.url };
-
-    expect((await signUp(form)).status).toBe(200);
-    expect(await usersWithLoginId(form.id)).toEqual([
-      expect.objectContaining({
-        profile_path: photo.body.url,
-        profile_url: photo.body.url,
-      }),
-    ]);
-  });
-
-  it('refuses a profile URL that is not an uploaded profile photo with 400', async () => {
-    const response = await signUp({
-      ...FORM(),
-      profileUrl: 'https://example.com/me.jpg',
-    });
-
-    expect(response.status).toBe(400);
-    expect(response.body.message).toBe('profileUrl is not valid');
-    expect(await countUsers()).toBe(0);
   });
 });

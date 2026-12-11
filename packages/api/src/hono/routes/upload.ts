@@ -3,8 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { requireAuth, type AuthEnvironment } from '../auth';
 import { BadRequestError } from '../../errors';
-import { validationHook } from '../errors';
-import { uploadImage, uploadProfilePhoto } from '../../services/upload.service';
+import { uploadImage } from '../../services/upload.service';
 import { S3_RESOURCE_TYPES } from '../../utils/upload';
 import { readFile } from './exhibition';
 
@@ -37,23 +36,6 @@ function messageOnlyHook(result: {
     );
   }
 }
-
-/**
- * `POST /api/upload/profile-photo`: a profile photo, without a token, so a
- * member can pick one while signing up. Mounted before `uploadRoutes`, whose
- * token check covers all of `/upload`.
- */
-export const publicUploadRoutes = new Hono().post(
-  '/profile-photo',
-  zValidator('form', imageForm, validationHook),
-  async (context) =>
-    context.json({
-      success: true,
-      url: await uploadProfilePhoto(
-        await readFile(context.req.valid('form').image),
-      ),
-    }),
-);
 
 /** `/api/upload/...`: image uploads to S3. */
 export const uploadRoutes = new Hono<AuthEnvironment>().use(requireAuth).post(

@@ -43,7 +43,6 @@ const signUpFields = z.object({
   introduction: text(),
   /** 'true' when the member agreed that 임원진 may read their mobile. */
   agreePrivacy: text(),
-  profileUrl: text(256),
 });
 
 // The service checks each field, so a missing one is a 400 with its name.
@@ -59,7 +58,6 @@ const freshmanSignupBody = z.object({
   agreePrivacy: z.boolean().default(false),
   agreeIntroduction: z.boolean().default(false),
   code: z.string().max(64).default(''),
-  profileUrl: z.string().max(256).optional(),
 });
 
 const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
@@ -102,7 +100,8 @@ export const authRoutes = new Hono<AuthEnvironment>()
   })
   .post(
     '/signup',
-    // The profile photo comes beforehand from `/upload/profile-photo`.
+    // The web uploads the profile photo after signing in
+    // (`/upload/image`, then `PATCH /user`).
     zValidator('json', signUpFields, validationHook),
     async (context) => {
       await signUp(context.req.valid('json'));

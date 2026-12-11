@@ -4,7 +4,6 @@ import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { uploadedProfilePhotoUrl } from './upload.service';
 import { createToken, type JWTPayload } from '../utils/token';
 import {
   MEMBER_GRADE,
@@ -144,14 +143,12 @@ export type SignUpInput = {
   introduction?: string;
   /** 'true' when the member agreed that 임원진 may read their mobile. */
   agreePrivacy?: string;
-  /** From `POST /upload/profile-photo`. */
-  profileUrl?: string;
 };
 
 /**
- * Creates a member, with the profile photo uploaded beforehand. A valid
- * club number gives the nickname its generation and grade 8; any other
- * club number is dropped and the member starts at grade 9.
+ * Creates a member. A valid club number gives the nickname its generation
+ * and grade 8; any other club number is dropped and the member starts at
+ * grade 9. The web adds the profile photo once the member is signed in.
  */
 export async function signUp(input: SignUpInput) {
   if (
@@ -178,8 +175,6 @@ export async function signUp(input: SignUpInput) {
     throw new BadRequestError('username is too long');
   }
 
-  const profileUrl = uploadedProfilePhotoUrl(input.profileUrl);
-
   await users.create({
     user_uuid: randomUUID(),
     id: input.id,
@@ -193,8 +188,6 @@ export async function signUp(input: SignUpInput) {
     mobile: encrypt(input.mobile),
     introduction: input.introduction,
     privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
-    profile_path: profileUrl,
-    profile_url: profileUrl,
     grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
     level: 0,
   });
