@@ -61,7 +61,8 @@ function failure(err: unknown) {
  * number of the year.
  */
 function SignUpFreshman() {
-  const { signUp, submitting, error, setError, loggedIn } = useSignUp();
+  const { signUp, submitting, error, setError, loggedIn, photoFailed } =
+    useSignUp();
   const [step, setStep] = useState<Step>('guide');
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [account, setAccount] = useState(emptyAccount);
@@ -70,17 +71,19 @@ function SignUpFreshman() {
   const [done, setDone] = useState<SignedUp | null>(null);
 
   const submit = async () => {
+    const { profile, ...fields } = info;
     const result = await signUp(
       () =>
         AuthService.signUpFreshman({
-          ...info,
-          name: info.name.trim(),
-          major: info.major.trim(),
+          ...fields,
+          name: fields.name.trim(),
+          major: fields.major.trim(),
           ...account,
           ...pay,
           agreePrivacy,
         }),
       account,
+      profile,
       (err) => {
         // Someone took the id since the account step: go back to change it.
         if (
@@ -111,6 +114,7 @@ function SignUpFreshman() {
       done={done}
       doneNote="동아리방에서 자기소개서를 써 주세요."
       loggedIn={loggedIn}
+      photoFailed={photoFailed}
     >
       {step === 'guide' && (
         <FreshmanGuideStep

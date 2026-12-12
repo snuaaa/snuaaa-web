@@ -45,6 +45,11 @@ const UserService = {
     return API.patch('user', data);
   },
 
+  /** Sets only the profile photo (the other fields stay as they are). */
+  updateMyProfilePhoto: function (url: string) {
+    return API.patch('user', { profile_url: url, profile_path: url });
+  },
+
   deleteUserInfo: function () {
     return API.delete('userinfo');
   },
