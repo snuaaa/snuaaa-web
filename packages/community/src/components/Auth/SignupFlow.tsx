@@ -184,18 +184,17 @@ export type SignedUp = {
 
 /**
  * 가입 완료: the AAA constellation draws itself (on mobile), then the new
- * member's club number and grade.
+ * member's club number and grade. The signup asks only what it needs, so a
+ * signed-in member is pointed to 프로필 for the photo and the introduction.
  */
 function SignupDone({
   member,
   note,
   loggedIn,
-  photoFailed,
 }: {
   member: SignedUp;
   note?: string;
   loggedIn: boolean;
-  photoFailed: boolean;
 }) {
   const navigate = useNavigate();
   return (
@@ -233,23 +232,42 @@ function SignupDone({
         {note && (
           <p className="text-caption text-navy-300 md:text-fg-muted">{note}</p>
         )}
-        {photoFailed && (
+        {loggedIn && (
           <p className="text-caption text-navy-300 md:text-fg-muted">
-            프로필 사진은 올리지 못했어요. 내 정보 수정에서 다시 올려 주세요.
+            프로필 사진과 자기소개는 프로필에서 채울 수 있어요.
           </p>
         )}
       </div>
-      <Button
-        block
-        variant="accent"
-        onClick={() =>
-          navigate({ to: loggedIn ? '/' : '/auth/login', replace: true })
-        }
-        size="lg"
-        className="md:bg-primary md:text-white md:hover:bg-primary-hover"
-      >
-        {loggedIn ? '시작하기' : '로그인하러 가기'}
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Button
+          block
+          variant="accent"
+          onClick={() =>
+            navigate({ to: loggedIn ? '/' : '/auth/login', replace: true })
+          }
+          size="lg"
+          className="md:bg-primary md:text-white md:hover:bg-primary-hover"
+        >
+          {loggedIn ? '시작하기' : '로그인하러 가기'}
+        </Button>
+        {loggedIn && (
+          <Button
+            block
+            variant="ghost"
+            onClick={() =>
+              navigate({
+                to: '/mypage/$view',
+                params: { view: 'profile' },
+                replace: true,
+              })
+            }
+            size="lg"
+            className="text-star-300 hover:bg-navy-800 md:text-navy-700 md:hover:bg-primary-soft"
+          >
+            프로필 채우기
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -266,7 +284,6 @@ export function SignupFlow<Step extends string>({
   done,
   doneNote,
   loggedIn,
-  photoFailed = false,
   children,
 }: {
   label: string;
@@ -277,20 +294,13 @@ export function SignupFlow<Step extends string>({
   done: SignedUp | null;
   doneNote?: string;
   loggedIn: boolean;
-  /** The account was made, but the profile photo didn't go up. */
-  photoFailed?: boolean;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   if (done) {
     return (
       <AuthLayout mobile="night">
-        <SignupDone
-          member={done}
-          note={doneNote}
-          loggedIn={loggedIn}
-          photoFailed={photoFailed}
-        />
+        <SignupDone member={done} note={doneNote} loggedIn={loggedIn} />
       </AuthLayout>
     );
   }

@@ -31,7 +31,6 @@ const emptyInfo: MemberInfoValues = {
   schoolNum: '',
   major: '',
   aaaNum: '',
-  introduction: '',
 };
 
 /**
@@ -58,7 +57,7 @@ async function failure(err: unknown, id: string) {
  * 회원 정보. The member types their own club number.
  */
 function SignUpMember() {
-  const { signUp, submitting, error, loggedIn, photoFailed } = useSignUp();
+  const { signUp, submitting, error, loggedIn } = useSignUp();
   const [step, setStep] = useState<Step>('guide');
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [account, setAccount] = useState(emptyAccount);
@@ -67,12 +66,11 @@ function SignUpMember() {
 
   const submit = async () => {
     const aaaNum = info.aaaNum.trim();
-    const { profile, ...fields } = info;
     const result = await signUp(
       async () => {
         await AuthService.signUp({
           ...account,
-          ...fields,
+          ...info,
           username: info.username.trim(),
           email: info.email.trim(),
           aaaNum,
@@ -81,7 +79,6 @@ function SignUpMember() {
         return true;
       },
       account,
-      profile,
       (err) => failure(err, account.id),
     );
     if (result) {
@@ -101,7 +98,6 @@ function SignUpMember() {
       onStep={setStep}
       done={done}
       loggedIn={loggedIn}
-      photoFailed={photoFailed}
     >
       {step === 'guide' && (
         <MemberGuideStep
