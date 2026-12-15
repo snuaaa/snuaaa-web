@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, setToken, VALID_TOKEN } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
 
 test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다', async ({ page }) => {
@@ -68,4 +68,28 @@ test('회원가입은 신입생 가입과 기존 회원 가입 중에서 고른�
   await expect(page).toHaveURL('/auth/signup');
   await page.getByRole('link', { name: '로그인으로' }).click();
   await expect(page).toHaveURL('/auth/login');
+});
+
+for (const path of [
+  '/auth/signup',
+  '/auth/signup/member',
+  '/auth/signup/freshman',
+]) {
+  test(`로그인한 사용자가 ${path}에 들어오면 메인으로 보낸다`, async ({
+    page,
+  }) => {
+    await setToken(page, VALID_TOKEN);
+    await page.goto(path);
+
+    await expect(page).toHaveURL('/');
+    await expect(page.getByLabel('내 메뉴')).toBeVisible();
+  });
+}
+
+test('세션 확인이 실패해도 회원가입 페이지는 열린다', async ({ page, api }) => {
+  api.checkStatus = 500;
+  await setToken(page, VALID_TOKEN);
+  await page.goto('/auth/signup');
+
+  await expect(page.getByRole('link', { name: /신입생 가입/ })).toBeVisible();
 });
