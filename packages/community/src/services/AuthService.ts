@@ -11,7 +11,6 @@ export interface SingUpRequest {
   major: string;
   email: string;
   mobile: string;
-  introduction: string;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
 }

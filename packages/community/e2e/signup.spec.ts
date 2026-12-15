@@ -36,12 +36,15 @@ test('회원가입은 개인정보 수집·이용 동의를 받아야 보낸다'
   await page
     .getByRole('textbox', { name: '휴대폰', exact: true })
     .fill('010-1234-5678');
+  // 자기소개 and the profile photo come later, from 프로필.
+  await expect(page.getByRole('textbox', { name: '자기소개' })).toHaveCount(0);
   expect(signups).toEqual([]);
   await page.getByRole('button', { name: '가입하기' }).click();
 
   await expect(page.getByText('가입이 끝났어요')).toBeVisible();
   expect(signups).toHaveLength(1);
   expect(signups[0]).toMatchObject({ agreePrivacy: 'true' });
+  expect(signups[0]).not.toHaveProperty('introduction');
 });
 
 test('회원가입은 신입생 가입과 기존 회원 가입 중에서 고른다', async ({

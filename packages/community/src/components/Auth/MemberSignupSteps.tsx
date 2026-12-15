@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button, Field, Input, Textarea } from '~/components/ui';
+import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
 import {
   AAA_NO_PATTERN,
@@ -9,13 +9,7 @@ import {
   NAME_PATTERN,
   SCHOOL_NO_PATTERN,
 } from './signupRules';
-import {
-  GradeDot,
-  GuideStep,
-  Numbered,
-  ProfilePhotoPicker,
-  StepBody,
-} from './SignupSteps';
+import { GradeDot, GuideStep, Numbered, StepBody } from './SignupSteps';
 
 /*
  * 기존 회원 가입 (정회원 · OB, `/auth/signup/member`): 가입 안내와 동의
@@ -29,8 +23,6 @@ export type MemberInfoValues = {
   schoolNum: string;
   major: string;
   aaaNum: string;
-  introduction: string;
-  profile?: File;
 };
 
 /** 1 / 3: 가입 안내와 개인정보 동의. */
@@ -227,22 +219,6 @@ export function MemberInfoStep({
           );
         })}
       </div>
-      <div className="h-px bg-gray-100" />
-      <p className="text-label text-fg-muted">
-        선택 입력 · 나중에 프로필에서 바꿀 수 있어요
-      </p>
-      <ProfilePhotoPicker
-        photo={values.profile}
-        onChange={(profile) => set({ profile })}
-      />
-      <Field label="자기소개">
-        <Textarea
-          rows={3}
-          placeholder="관심 있는 천체, 관측 경험 등"
-          value={values.introduction}
-          onChange={(e) => set({ introduction: e.target.value })}
-        />
-      </Field>
     </StepBody>
   );
 }
