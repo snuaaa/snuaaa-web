@@ -96,7 +96,6 @@ function SignUpFreshman() {
       const { member } = result.data;
       setDone({
         nickname: member.nickname,
-        grade: member.grade,
         aaaNo: member.aaa_no,
       });
     }

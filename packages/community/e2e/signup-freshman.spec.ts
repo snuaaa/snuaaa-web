@@ -117,6 +117,8 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
 
   // Signed in, so the done screen points to 프로필 for the photo and the
   // introduction.
+  await expect(page.getByText('등급')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '홈으로 이동' })).toBeVisible();
   await page.getByRole('button', { name: '프로필 채우기' }).click();
   await expect(page).toHaveURL('/mypage/profile');
 });
