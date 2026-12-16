@@ -170,7 +170,8 @@ test.describe('토큰 확인 실패', () => {
       .getByRole('link', { name: '회원가입' })
       .filter({ visible: true })
       .click();
-    await expect(page).toHaveURL('/auth/signup');
+    // 회원가입 페이지도 로그인한 사용자를 메인으로 보낸다.
+    await expect(page).toHaveURL('/');
     await page.goBack();
 
     await expect(page).toHaveURL('/');

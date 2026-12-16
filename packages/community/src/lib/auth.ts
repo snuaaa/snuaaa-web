@@ -1,3 +1,5 @@
+import { redirect } from '@tanstack/react-router';
+
 import { queryClient } from '~/lib/queryClient';
 import { getToken } from '~/utils/token';
 import {
@@ -31,6 +33,16 @@ export async function loadSession(): Promise<Session | null> {
       return cachedAfterError;
     }
     throw err;
+  }
+}
+
+// 회원가입 페이지의 beforeLoad에서 사용한다. 이미 로그인한 사용자는 메인으로 보낸다.
+// 세션 확인이 실패(500, 네트워크 오류)해도 가입 화면은 보여준다.
+// 가입 직후 자동 로그인은 페이지 안에서 일어나므로 가입 완료 화면은 그대로 남는다.
+export async function redirectIfLoggedIn() {
+  const session = await loadSession().catch(() => null);
+  if (session) {
+    throw redirect({ to: '/', replace: true });
   }
 }
 
