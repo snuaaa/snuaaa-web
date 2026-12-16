@@ -1,7 +1,10 @@
 name: Auto assign
 
+# pull_request_target은 2026-12-02부터 공개 레포에서 기본으로 막혀서
+# (startup_failure) pull_request로 실행한다. 같은 레포 브랜치에서 올린 PR이면
+# GITHUB_TOKEN에 pull-requests: write가 주어진다.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -10,7 +13,10 @@ permissions:
 jobs:
   assign-author:
     name: Assign PR author
-    if: github.event.pull_request.user.type != 'Bot'
+    # fork PR의 GITHUB_TOKEN은 읽기 전용이라 assignee를 붙일 수 없어서 건너뜀.
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Add author as assignee
