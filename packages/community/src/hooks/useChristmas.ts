@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { daysUntilChristmas, isChristmasSeason } from '~/lib/christmas';
+import { isChristmasSeason } from '~/lib/christmas';
 
 /** Rechecked every minute, so an open tab follows the window and the date. */
 const TICK = 60 * 1000;
@@ -26,17 +26,14 @@ function subscribeClock(listener: () => void) {
   };
 }
 
-/** The 크리스마스 테마 window (`lib/christmas.ts`) and the days to the 25th. */
+/** Whether the 크리스마스 테마 window (`lib/christmas.ts`) is open. */
 export function useChristmas() {
   const time = useSyncExternalStore(
     subscribeClock,
     () => now,
     () => now,
   );
-  return {
-    active: isChristmasSeason(time),
-    daysLeft: daysUntilChristmas(time),
-  };
+  return { active: isChristmasSeason(time) };
 }
 
 /** Remembered per device, like 관측 모드. Snow is on unless turned off. */

@@ -1,7 +1,7 @@
 import { useChristmas } from '~/hooks/useChristmas';
 import { cn } from '~/lib/utils';
 
-/** A small Santa hat for the club logo during the 크리스마스 테마. */
+/** A small Santa hat for the header's profile circle during the 크리스마스 테마. */
 export default function SantaHat({ className }: { className?: string }) {
   const { active } = useChristmas();
   if (!active) return null;

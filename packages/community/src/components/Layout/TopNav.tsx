@@ -11,6 +11,7 @@ import { useSky } from '~/hooks/useSky';
 import { cn } from '~/lib/utils';
 import { Board } from '~/services/types';
 import ChristmasLights from '~/components/Christmas/ChristmasLights';
+import SantaHat from '~/components/Christmas/SantaHat';
 import SnowToggle from '~/components/Christmas/SnowToggle';
 import BrandMark from './BrandMark';
 import ObservationToggle from './ObservationToggle';
@@ -84,7 +85,7 @@ function ProfileMenu() {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
-        className="rounded-full outline-offset-2"
+        className="relative rounded-full outline-offset-2"
         aria-label="내 메뉴"
       >
         <Avatar
@@ -95,6 +96,7 @@ function ProfileMenu() {
             profile_path: myInfo?.profile_path,
           }}
         />
+        <SantaHat className="-top-2.5 -right-2 w-6 rotate-[20deg]" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

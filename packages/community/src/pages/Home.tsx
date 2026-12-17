@@ -1,4 +1,3 @@
-import ChristmasGreeting from '~/components/Christmas/ChristmasGreeting';
 import ChristmasHorizon from '~/components/Christmas/ChristmasHorizon';
 import ChristmasLights from '~/components/Christmas/ChristmasLights';
 import SnowToggle from '~/components/Christmas/SnowToggle';
@@ -44,7 +43,6 @@ function Home() {
             <ObservationToggle />
           </div>
         </div>
-        <ChristmasGreeting />
         <TonightStrip />
         <ChristmasHorizon className="-mx-4 -mb-4" />
       </header>
@@ -61,7 +59,6 @@ function Home() {
         <div className="pointer-events-none absolute inset-0 -z-10 mx-auto hidden max-w-page lg:block">
           <SkyConstellation sky={sky} className="top-1 right-40 h-[84px]" />
         </div>
-        <ChristmasGreeting className="mx-auto max-w-page px-6 pt-5" />
         <div className="mx-auto grid max-w-page grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1fr)_520px] gap-5 px-6 pt-6 pb-7">
           <SoundBoxCard soundBox={homeData?.soundBoxData} brand />
           <TonightCard sky={sky} />

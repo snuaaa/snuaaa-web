@@ -10,16 +10,13 @@ test.describe('크리스마스 테마', () => {
     await setToken(page, VALID_TOKEN);
   });
 
-  test('기간 중에는 눈, 산타 모자, 인사를 보여 주고 눈은 끌 수 있다', async ({
+  test('기간 중에는 눈, 전구, 트리, 산타 모자를 보여 주고 눈은 끌 수 있다', async ({
     page,
   }) => {
     await page.clock.setFixedTime(DURING);
     await page.goto('/');
 
     await expect(page.getByTestId('santa-hat').first()).toBeAttached();
-    await expect(
-      page.getByText('크리스마스까지 D-3').filter({ visible: true }),
-    ).toBeVisible();
     await expect(page.getByTestId('starry-snow')).toBeAttached();
     await expect(page.getByTestId('christmas-lights').first()).toBeAttached();
     await expect(page.getByTestId('christmas-horizon').first()).toBeAttached();
