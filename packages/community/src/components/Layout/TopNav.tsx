@@ -10,6 +10,7 @@ import { useMyUserInfo } from '~/hooks/queries/useUserQueries';
 import { useSky } from '~/hooks/useSky';
 import { cn } from '~/lib/utils';
 import { Board } from '~/services/types';
+import SnowToggle from '~/components/Christmas/SnowToggle';
 import BrandMark from './BrandMark';
 import ObservationToggle from './ObservationToggle';
 import { NavSection, useNavSection } from './useNavSection';
@@ -189,6 +190,7 @@ export default function TopNav() {
           </Link>
         </nav>
         <div className="flex items-center gap-2">
+          <SnowToggle />
           <ObservationToggle />
           <ProfileMenu />
         </div>

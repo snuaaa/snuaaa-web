@@ -1,3 +1,5 @@
+import ChristmasGreeting from '~/components/Christmas/ChristmasGreeting';
+import SnowToggle from '~/components/Christmas/SnowToggle';
 import { HomeSectionsSkeleton } from '~/components/Common/PageSkeletons';
 import {
   RecentAlbumsSection,
@@ -33,8 +35,12 @@ function Home() {
         <div className="flex min-h-11 items-center justify-between gap-3">
           <BrandMark />
           {/* 동아리 소개 is in the footer, so this corner holds 관측 모드. */}
-          <ObservationToggle className="-mr-2.5" />
+          <div className="-mr-2.5 flex items-center">
+            <SnowToggle />
+            <ObservationToggle />
+          </div>
         </div>
+        <ChristmasGreeting />
         <TonightStrip />
       </header>
 
@@ -50,6 +56,7 @@ function Home() {
         <div className="pointer-events-none absolute inset-0 -z-10 mx-auto hidden max-w-page lg:block">
           <SkyConstellation sky={sky} className="top-1 right-40 h-[84px]" />
         </div>
+        <ChristmasGreeting className="mx-auto max-w-page px-6 pt-5" />
         <div className="mx-auto grid max-w-page grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1fr)_520px] gap-5 px-6 pt-6 pb-7">
           <SoundBoxCard soundBox={homeData?.soundBoxData} brand />
           <TonightCard sky={sky} />

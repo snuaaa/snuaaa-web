@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation } from '@tanstack/react-router';
+import StarrySnow from '~/components/Christmas/StarrySnow';
 import { useBoards } from '~/hooks/queries/useBoardQueries';
 import { cn } from '~/lib/utils';
 import { Board } from '~/services/types';
@@ -107,6 +108,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter showOnMobile={isHome} />
       <BottomTabBar />
+      <StarrySnow />
     </div>
   );
 }
