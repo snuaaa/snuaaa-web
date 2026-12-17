@@ -123,7 +123,7 @@ export const test = base.extend<{ api: MockApi; allowRouteError: boolean }>({
     await use(page);
     if (testInfo.status !== testInfo.expectedStatus) {
       console.log(
-        `[diag] ${testInfo.title}\npending:\n${Array.from(pending.values()).join('\n')}\nconsole:\n${consoleLog.slice(-20).join('\n')}`,
+        `[diag] ${testInfo.title}\npending:\n${[...pending.values()].join('\n')}\nconsole:\n${consoleLog.slice(-20).join('\n')}`,
       );
     }
     expect(loopErrors, 'render loop').toEqual([]);
