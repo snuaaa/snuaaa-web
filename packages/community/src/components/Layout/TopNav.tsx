@@ -96,7 +96,7 @@ function ProfileMenu() {
             profile_path: myInfo?.profile_path,
           }}
         />
-        <SantaHat className="-top-2.5 -right-2 w-6 rotate-[20deg]" />
+        <SantaHat className="top-[-7px] left-[20px] w-6 origin-[45%_76%] rotate-[38deg]" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
