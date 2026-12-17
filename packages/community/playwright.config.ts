@@ -23,6 +23,7 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    stdout: 'pipe',
     env: {
       REACT_APP_SERVER_URL: `${API_ORIGIN}/`,
       // Keep Vite from opening a browser window (server.open in vite.config.ts)

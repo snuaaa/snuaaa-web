@@ -99,7 +99,15 @@ export const test = base.extend<{ api: MockApi; allowRouteError: boolean }>({
     },
     { auto: true },
   ],
-  page: async ({ page, allowRouteError }, use) => {
+  page: async ({ page, allowRouteError }, use, testInfo) => {
+    // TEMP diagnostics for CI load hangs
+    const pending = new Map<object, string>();
+    page.on('request', (r) => pending.set(r, `${r.method()} ${r.url()}`));
+    page.on('requestfinished', (r) => pending.delete(r));
+    page.on('requestfailed', (r) => pending.delete(r));
+    const consoleLog: string[] = [];
+    page.on('console', (m) => consoleLog.push(`${m.type()}: ${m.text()}`));
+    page.on('pageerror', (e) => consoleLog.push(`pageerror: ${e.message}`));
     // index.html loads gtag; the tests must not wait on Google, since the
     // async script holds back the page's load event while it hangs.
     await page.route('https://www.googletagmanager.com/**', (route) =>
@@ -113,6 +121,11 @@ export const test = base.extend<{ api: MockApi; allowRouteError: boolean }>({
       if (text.includes('Error in route match')) routeErrors.push(text);
     });
     await use(page);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      console.log(
+        `[diag] ${testInfo.title}\npending:\n${[...pending.values()].join('\n')}\nconsole:\n${consoleLog.slice(-20).join('\n')}`,
+      );
+    }
     expect(loopErrors, 'render loop').toEqual([]);
     if (!allowRouteError) {
       expect(routeErrors, 'route error screen').toEqual([]);
