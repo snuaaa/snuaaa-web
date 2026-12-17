@@ -2,10 +2,10 @@ import { useChristmas } from '~/hooks/useChristmas';
 import { cn } from '~/lib/utils';
 
 const BULBS = [
-  'fill-xmas-red',
-  'fill-xmas-gold',
-  'fill-xmas-green',
-  'fill-xmas-blue',
+  'text-xmas-red',
+  'text-xmas-gold',
+  'text-xmas-green',
+  'text-xmas-blue',
 ] as const;
 /** Enough 40px segments for the widest page; the rest is clipped. */
 const SEGMENTS = 64;
@@ -46,20 +46,17 @@ export default function ChristmasLights({ className }: { className?: string }) {
             rx="0.5"
             className="fill-navy-500"
           />
-          <ellipse
-            cx="20"
-            cy="10.5"
-            rx="2.8"
-            ry="4"
+          {/* A plain halo instead of a filter, so only opacity animates. */}
+          <g
             className={cn(
               BULBS[i % BULBS.length],
-              'animate-bulb motion-reduce:animate-none',
+              'animate-bulb fill-current motion-reduce:animate-none',
             )}
-            style={{
-              animationDelay: `${-((i * 7) % 11) * 0.3}s`,
-              filter: 'drop-shadow(0 0 3px currentColor)',
-            }}
-          />
+            style={{ animationDelay: `${-((i * 7) % 11) * 0.3}s` }}
+          >
+            <circle cx="20" cy="10.5" r="6" opacity="0.25" />
+            <ellipse cx="20" cy="10.5" rx="2.8" ry="4" />
+          </g>
         </svg>
       ))}
     </div>
