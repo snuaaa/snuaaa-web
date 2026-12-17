@@ -10,6 +10,7 @@ import { useMyUserInfo } from '~/hooks/queries/useUserQueries';
 import { useSky } from '~/hooks/useSky';
 import { cn } from '~/lib/utils';
 import { Board } from '~/services/types';
+import ChristmasLights from '~/components/Christmas/ChristmasLights';
 import SnowToggle from '~/components/Christmas/SnowToggle';
 import BrandMark from './BrandMark';
 import ObservationToggle from './ObservationToggle';
@@ -195,6 +196,7 @@ export default function TopNav() {
           <ProfileMenu />
         </div>
       </div>
+      <ChristmasLights />
     </header>
   );
 }

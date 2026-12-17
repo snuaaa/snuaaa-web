@@ -21,6 +21,8 @@ test.describe('크리스마스 테마', () => {
       page.getByText('크리스마스까지 D-3').filter({ visible: true }),
     ).toBeVisible();
     await expect(page.getByTestId('starry-snow')).toBeAttached();
+    await expect(page.getByTestId('christmas-lights').first()).toBeAttached();
+    await expect(page.getByTestId('christmas-horizon').first()).toBeAttached();
 
     const toggle = page.getByRole('button', { name: '눈 내리기' });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -43,6 +45,8 @@ test.describe('크리스마스 테마', () => {
       await expect(page.getByLabel('내 메뉴')).toBeVisible();
       await expect(page.getByTestId('santa-hat')).toHaveCount(0);
       await expect(page.getByTestId('starry-snow')).toHaveCount(0);
+      await expect(page.getByTestId('christmas-lights')).toHaveCount(0);
+      await expect(page.getByTestId('christmas-horizon')).toHaveCount(0);
       await expect(page.getByRole('button', { name: '눈 내리기' })).toHaveCount(
         0,
       );

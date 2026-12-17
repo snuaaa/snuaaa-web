@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation } from '@tanstack/react-router';
+import ChristmasLights from '~/components/Christmas/ChristmasLights';
 import StarrySnow from '~/components/Christmas/StarrySnow';
 import { useBoards } from '~/hooks/queries/useBoardQueries';
 import { cn } from '~/lib/utils';
@@ -63,6 +64,7 @@ function MobileHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center bg-surface-brand px-4 pt-safe-0 md:hidden">
       <BrandMark />
+      <ChristmasLights />
     </header>
   );
 }

@@ -1,4 +1,6 @@
 import ChristmasGreeting from '~/components/Christmas/ChristmasGreeting';
+import ChristmasHorizon from '~/components/Christmas/ChristmasHorizon';
+import ChristmasLights from '~/components/Christmas/ChristmasLights';
 import SnowToggle from '~/components/Christmas/SnowToggle';
 import { HomeSectionsSkeleton } from '~/components/Common/PageSkeletons';
 import {
@@ -26,6 +28,8 @@ function Home() {
         style={skyStyle(sky)}
       >
         <SkyBackdrop sky={sky} />
+        {/* Hangs along the top, the header having no edge below to hang from. */}
+        <ChristmasLights className="top-0" />
         {/* Up right, left of the 관측 모드 toggle; its foot shows faintly
             behind the 오늘 밤 strip. */}
         <SkyConstellation
@@ -42,6 +46,7 @@ function Home() {
         </div>
         <ChristmasGreeting />
         <TonightStrip />
+        <ChristmasHorizon className="-mx-4 -mb-4" />
       </header>
 
       {/* Desktop band: 소리통 beside tonight's sky. It runs up under the top
@@ -61,6 +66,7 @@ function Home() {
           <SoundBoxCard soundBox={homeData?.soundBoxData} brand />
           <TonightCard sky={sky} />
         </div>
+        <ChristmasHorizon className="-mt-4" />
       </div>
 
       {!homeData ? (

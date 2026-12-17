@@ -18,15 +18,15 @@ type Flake = {
 };
 
 /** One flake per this many square CSS pixels, capped below. */
-const AREA_PER_FLAKE = 16000;
-const MAX_FLAKES = 90;
+const AREA_PER_FLAKE = 9000;
+const MAX_FLAKES = 150;
 
 function makeFlake(width: number, height: number, anywhere: boolean): Flake {
   const glint = Math.random() < 0.18;
   return {
     x: Math.random() * width,
     y: anywhere ? Math.random() * height : -10,
-    radius: glint ? 2.5 + Math.random() * 2 : 1 + Math.random() * 1.8,
+    radius: glint ? 3 + Math.random() * 2.5 : 1.5 + Math.random() * 2.2,
     speed: 18 + Math.random() * 30,
     sway: 8 + Math.random() * 18,
     phase: Math.random() * Math.PI * 2,
@@ -94,10 +94,13 @@ function Snowfall() {
         const x = flake.x + Math.sin(flake.phase) * flake.sway;
         if (flake.glint) {
           const twinkle = 0.55 + 0.45 * Math.sin(time / 260 + flake.phase * 4);
-          context.fillStyle = `rgb(255 244 209 / ${twinkle.toFixed(2)})`;
+          context.fillStyle = `rgb(168 124 16 / ${(twinkle * 0.35).toFixed(2)})`;
+          drawGlint(context, x, flake.y, flake.radius + 1);
+          context.fillStyle = `rgb(255 230 164 / ${twinkle.toFixed(2)})`;
           drawGlint(context, x, flake.y, flake.radius);
         } else {
-          context.fillStyle = 'rgb(255 255 255 / 0.75)';
+          // Faintly blue, so the flakes still show over white cards.
+          context.fillStyle = 'rgb(214 226 244 / 0.95)';
           context.beginPath();
           context.arc(x, flake.y, flake.radius, 0, Math.PI * 2);
           context.fill();
