@@ -100,6 +100,11 @@ export const test = base.extend<{ api: MockApi; allowRouteError: boolean }>({
     { auto: true },
   ],
   page: async ({ page, allowRouteError }, use) => {
+    // index.html loads gtag; the tests must not wait on Google, since the
+    // async script holds back the page's load event while it hangs.
+    await page.route('https://www.googletagmanager.com/**', (route) =>
+      route.abort(),
+    );
     const loopErrors: string[] = [];
     const routeErrors: string[] = [];
     page.on('console', (message) => {
