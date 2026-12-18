@@ -11,8 +11,6 @@ export interface SingUpRequest {
   major: string;
   email: string;
   mobile: string;
-  introduction: string;
-  profile?: File;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
 }
@@ -32,7 +30,6 @@ export interface FreshmanSignupRequest {
   agreePrivacy: boolean;
   agreeIntroduction: boolean;
   code: string;
-  profile?: File;
 }
 
 export interface FreshmanMember {
@@ -87,25 +84,11 @@ const AuthService = {
   },
 
   signUp: function (data: SingUpRequest) {
-    const formData = new FormData();
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) formData.append(key, value);
-    }
-
-    return API.post('auth/signup/', formData);
+    return API.post('auth/signup/', data);
   },
 
   signUpFreshman: function (data: FreshmanSignupRequest) {
-    // A multipart form, for the profile photo; the API reads the flags as text.
-    const formData = new FormData();
-    for (const [key, value] of Object.entries(data)) {
-      if (value === undefined) continue;
-      formData.append(key, value instanceof File ? value : String(value));
-    }
-    return API.post<{ member: FreshmanMember }>(
-      'auth/signup/freshman',
-      formData,
-    );
+    return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

@@ -67,6 +67,12 @@
   --color-info: #3a5a99;
   --color-info-soft: #e6ecf7;
 
+  /* 크리스마스 테마 only (components/Christmas, shown until 12/25) */
+  --color-xmas-red: #e2394f;
+  --color-xmas-green: #2fae6a;
+  --color-xmas-gold: #ffcf4a;
+  --color-xmas-blue: #5fb6ff;
+
   /* Semantic */
   --color-bg: var(--color-gray-50);
   --color-surface: var(--color-white);
@@ -198,6 +204,7 @@
   --animate-accordion-up: accordion-up 200ms ease-in;
   /* 하늘 헤더 stars; each star sets --star-opacity and its own duration */
   --animate-twinkle: twinkle 4s ease-in-out infinite;
+  --animate-bulb: bulb 1.6s ease-in-out infinite alternate;
   /* AAA 별자리 (AaaConstellation): stars come out, then the lines draw */
   --animate-star-in: star-in 700ms ease-out both;
   --animate-constellation-draw: constellation-draw 2.4s ease-in-out both;
@@ -251,6 +258,14 @@
   @keyframes slide-out-left {
     to {
       transform: translateX(-100%);
+    }
+  }
+  @keyframes bulb {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.35;
     }
   }
   @keyframes twinkle {

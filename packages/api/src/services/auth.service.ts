@@ -4,9 +4,7 @@ import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt } from '../utils/encryption';
-import { resizeImageBuffer } from '../utils/resize';
 import { createToken, type JWTPayload } from '../utils/token';
-import { uploadImageToS3 } from '../utils/upload';
 import {
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
@@ -30,7 +28,6 @@ const HASH_ROUNDS = 8;
 const LOGIN_ID = /^[a-zA-Z0-9]+$/;
 const LOGIN_ID_MAX_LENGTH = 16;
 const PASSWORD_MIN_LENGTH = 4;
-const PROFILE_SHORT_SIDE = 300;
 
 /** A guest's session: a token anyone may have, for the public pages. */
 export async function guestSession() {
@@ -149,27 +146,11 @@ export type SignUpInput = {
 };
 
 /**
- * Resizes a new member's profile photo and uploads it to S3; answers its URL.
- * Throws 400 when the file is not an image.
+ * Creates a member. A valid club number gives the nickname its generation
+ * and grade 8; any other club number is dropped and the member starts at
+ * grade 9. The web adds the profile photo once the member is signed in.
  */
-export async function uploadProfilePhoto(photo: Buffer) {
-  let resized: Buffer;
-  try {
-    resized = await resizeImageBuffer(photo, {
-      shortSideSize: PROFILE_SHORT_SIDE,
-    });
-  } catch {
-    throw new BadRequestError('Image is not valid');
-  }
-  return uploadImageToS3(resized, 'profile');
-}
-
-/**
- * Creates a member, with the profile photo when one is attached. A valid
- * club number gives the nickname its generation and grade 8; any other
- * club number is dropped and the member starts at grade 9.
- */
-export async function signUp(input: SignUpInput, profile?: Buffer) {
+export async function signUp(input: SignUpInput) {
   if (
     !input.id ||
     !LOGIN_ID.test(input.id) ||
@@ -194,8 +175,6 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     throw new BadRequestError('username is too long');
   }
 
-  const profileUrl = profile ? await uploadProfilePhoto(profile) : undefined;
-
   await users.create({
     user_uuid: randomUUID(),
     id: input.id,
@@ -209,8 +188,6 @@ export async function signUp(input: SignUpInput, profile?: Buffer) {
     mobile: encrypt(input.mobile),
     introduction: input.introduction,
     privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
-    profile_path: profileUrl,
-    profile_url: profileUrl,
     grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
     level: 0,
   });

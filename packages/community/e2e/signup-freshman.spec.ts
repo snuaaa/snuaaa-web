@@ -6,16 +6,6 @@ import { CLUB_ACCOUNT_NUMBER, CLUB_BANK } from '../src/constants/signup';
 const textbox = (page: Page, name: string) =>
   page.getByRole('textbox', { name, exact: true });
 
-/** The text fields of a multipart body, and whether it has a profile photo. */
-function readForm(body: string) {
-  const fields: Record<string, unknown> = {};
-  const field = /name="([^"]+)"\r\n\r\n([^\r]*)\r\n/g;
-  let match;
-  while ((match = field.exec(body))) fields[match[1]] = match[2];
-  if (/name="profile"; filename=/.test(body)) fields.profile = 'photo';
-  return fields;
-}
-
 /** Answers the freshman signup endpoints, which run without a token. */
 async function mockFreshmanSignup(page: Page) {
   const signups: Record<string, unknown>[] = [];
@@ -23,9 +13,7 @@ async function mockFreshmanSignup(page: Page) {
     route.fulfill({ status: 200, json: { success: true } }),
   );
   await page.route(`${API_ORIGIN}/api/auth/signup/freshman`, async (route) => {
-    const body = readForm(
-      route.request().postDataBuffer()?.toString('utf8') ?? '',
-    );
+    const body = route.request().postDataJSON();
     signups.push(body);
     if (body.code !== '3417') {
       return route.fulfill({
@@ -46,13 +34,11 @@ async function mockFreshmanSignup(page: Page) {
       },
     });
   });
-  return signups;
+  return { signups };
 }
 
-test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝난다', async ({
-  page,
-}) => {
-  const signups = await mockFreshmanSignup(page);
+/** From the login page through 회원 정보 to 회비. */
+async function fillUpToFee(page: Page) {
   await page.goto('/auth/login');
   await page
     .getByRole('link', { name: '회원가입' })
@@ -77,13 +63,17 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
   await textbox(page, '학과').fill('물리천문학부');
   await textbox(page, 'SNU 메일').fill('hong');
   await textbox(page, '휴대폰').fill('010-1234-5678');
-  await page.getByLabel('프로필 사진 선택').setInputFiles({
-    name: 'me.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from('fake image'),
-  });
-  await expect(page.getByAltText('고른 프로필 사진')).toBeVisible();
+  // No profile photo or introduction here: 프로필 asks for them later.
+  await expect(page.getByLabel('프로필 사진 선택')).toHaveCount(0);
   await page.getByRole('button', { name: '다음' }).click();
+}
+
+test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝난다', async ({
+  page,
+  api,
+}) => {
+  const { signups } = await mockFreshmanSignup(page);
+  await fillUpToFee(page);
 
   // The account shows only after the promise to write the introduction.
   await expect(page.getByText('25,000원')).toBeHidden();
@@ -119,9 +109,16 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     id: 'newbie',
     password: 'secret1234',
     passwordCf: 'secret1234',
-    agreePrivacy: 'true',
-    agreeIntroduction: 'true',
+    agreePrivacy: true,
+    agreeIntroduction: true,
     code: '3417',
-    profile: 'photo',
   });
+  expect(api.count('/upload')).toBe(0);
+
+  // Signed in, so the done screen points to 프로필 for the photo and the
+  // introduction.
+  await expect(page.getByText('등급')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '홈으로 이동' })).toBeVisible();
+  await page.getByRole('button', { name: '프로필 채우기' }).click();
+  await expect(page).toHaveURL('/mypage/profile');
 });

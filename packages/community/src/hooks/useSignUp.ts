@@ -4,8 +4,10 @@ import useAuth from '~/hooks/useAuth';
 import AuthService from '~/services/AuthService';
 
 /**
- * Sends a signup, then signs the new member in so 시작하기 goes straight to
+ * Sends a signup, then signs the new member in so 홈으로 이동 goes straight to
  * the site. If signing in fails, the done screen sends them to log in.
+ * The signup asks only what the account needs; the profile photo and the
+ * introduction come later, from 프로필 (the done screen points there).
  */
 export default function useSignUp() {
   const { authLogin } = useAuth();

@@ -5,8 +5,6 @@ import AuthLayout from '~/components/Auth/AuthLayout';
 import { BackButton, Button } from '~/components/ui';
 import AaaConstellation from '~/components/Layout/AaaConstellation';
 import { cn } from '~/lib/utils';
-import { gradeAssigner } from '~/utils/gradeAssigner';
-import { GradeDot } from './SignupSteps';
 
 /*
  * What both signups share around their steps: the night-sky header with
@@ -177,14 +175,14 @@ function SignupHeader({
 
 export type SignedUp = {
   nickname: string;
-  grade: number;
   /** The club number, when the member has one. */
   aaaNo?: string;
 };
 
 /**
  * 가입 완료: the AAA constellation draws itself (on mobile), then the new
- * member's club number and grade.
+ * member's club number, if any. The signup asks only what it needs, so a
+ * signed-in member is pointed to 프로필 for the photo and the introduction.
  */
 function SignupDone({
   member,
@@ -211,38 +209,57 @@ function SignupDone({
             {member.nickname}님, 환영해요.
           </p>
         </div>
-        <dl className="grid w-full max-w-[280px] grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-navy-700 bg-navy-900/60 px-4 py-3.5 text-left text-label md:border-border md:bg-bg">
-          {member.aaaNo && (
-            <>
-              <dt className="font-normal text-navy-300 md:text-fg-muted">
-                가입번호
-              </dt>
-              <dd className="font-mono font-semibold tracking-wide text-star-300 md:text-fg">
-                {member.aaaNo}
-              </dd>
-            </>
-          )}
-          <dt className="font-normal text-navy-300 md:text-fg-muted">등급</dt>
-          <dd className="flex items-center gap-1.5 font-semibold">
-            <GradeDot grade={member.grade} className="size-3" />
-            {gradeAssigner(member.grade)} ({member.grade}등급)
-          </dd>
-        </dl>
+        {member.aaaNo && (
+          <dl className="grid w-full max-w-[280px] grid-cols-[auto_1fr] gap-x-4 rounded-lg border border-navy-700 bg-navy-900/60 px-4 py-3.5 text-left text-label md:border-border md:bg-bg">
+            <dt className="font-normal text-navy-300 md:text-fg-muted">
+              가입번호
+            </dt>
+            <dd className="font-mono font-semibold tracking-wide text-star-300 md:text-fg">
+              {member.aaaNo}
+            </dd>
+          </dl>
+        )}
         {note && (
           <p className="text-caption text-navy-300 md:text-fg-muted">{note}</p>
         )}
+        {loggedIn && (
+          <p className="text-caption text-navy-300 md:text-fg-muted">
+            프로필 사진과 자기소개를 채우면
+            <br />
+            다른 회원들이 {member.nickname}님을 더 쉽게 알아볼 수 있어요.
+          </p>
+        )}
       </div>
-      <Button
-        block
-        variant="accent"
-        onClick={() =>
-          navigate({ to: loggedIn ? '/' : '/auth/login', replace: true })
-        }
-        size="lg"
-        className="md:bg-primary md:text-white md:hover:bg-primary-hover"
-      >
-        {loggedIn ? '시작하기' : '로그인하러 가기'}
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Button
+          block
+          variant="accent"
+          onClick={() =>
+            navigate({ to: loggedIn ? '/' : '/auth/login', replace: true })
+          }
+          size="lg"
+          className="md:bg-primary md:text-white md:hover:bg-primary-hover"
+        >
+          {loggedIn ? '홈으로 이동' : '로그인하러 가기'}
+        </Button>
+        {loggedIn && (
+          <Button
+            block
+            variant="ghost"
+            onClick={() =>
+              navigate({
+                to: '/mypage/$view',
+                params: { view: 'profile' },
+                replace: true,
+              })
+            }
+            size="lg"
+            className="text-star-300 hover:bg-navy-800 md:text-navy-700 md:hover:bg-primary-soft"
+          >
+            프로필 채우기
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

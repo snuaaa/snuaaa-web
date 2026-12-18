@@ -8,11 +8,7 @@ import {
 } from '~/components/Auth/MemberSignupSteps';
 import { SignupFlow, type SignedUp } from '~/components/Auth/SignupFlow';
 import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
-import {
-  AAA_NO_PATTERN,
-  gradeFor,
-  nicknameFor,
-} from '~/components/Auth/signupRules';
+import { AAA_NO_PATTERN, nicknameFor } from '~/components/Auth/signupRules';
 import useSignUp from '~/hooks/useSignUp';
 import AuthService from '~/services/AuthService';
 
@@ -31,7 +27,6 @@ const emptyInfo: MemberInfoValues = {
   schoolNum: '',
   major: '',
   aaaNum: '',
-  introduction: '',
 };
 
 /**
@@ -85,7 +80,6 @@ function SignUpMember() {
     if (result) {
       setDone({
         nickname: nicknameFor(info.username.trim(), aaaNum),
-        grade: gradeFor(aaaNum),
         aaaNo: AAA_NO_PATTERN.test(aaaNum) ? aaaNum : undefined,
       });
     }

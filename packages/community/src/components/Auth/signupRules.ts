@@ -20,9 +20,6 @@ export function nicknameFor(name: string, aaaNo: string) {
   return name;
 }
 
-/** A valid 가입번호 makes 해왕성 (8); anything else 명왕성 (9). */
-export const gradeFor = (aaaNo: string) => (AAA_NO_PATTERN.test(aaaNo) ? 8 : 9);
-
 export const GRADE_GUIDE: { grade: number; name: string; role: string }[] = [
   { grade: 1, name: '태양', role: '홈페이지 관리자' },
   { grade: 3, name: '지구', role: '홈페이지 운영진' },
