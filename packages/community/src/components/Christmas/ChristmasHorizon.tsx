@@ -83,14 +83,7 @@ function Hill({ decorated }: { decorated: boolean }) {
           <path d={pine(TREE_X, 50)} className="fill-xmas-green" />
           <path d={pine(TREE_X, 50)} className="fill-navy-950/35" />
           {ORNAMENTS.map(([x, y, color]) => (
-            <circle
-              key={`${x}-${y}`}
-              cx={x}
-              cy={y}
-              r="1.8"
-              className={cn(color, 'animate-bulb motion-reduce:animate-none')}
-              style={{ animationDelay: `${-(x % 5) * 0.4}s` }}
-            />
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8" className={color} />
           ))}
           <path
             d="M220 -6 L222 -1 L227 -1 L223 2 L224.5 7 L220 4 L215.5 7 L217 2 L213 -1 L218 -1 Z"
