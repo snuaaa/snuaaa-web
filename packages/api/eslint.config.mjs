@@ -7,6 +7,13 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Several packages share one typescript-eslint, so an editor that loads
+    // more than one config can't infer the root: set it explicitly.
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  {
     files: ['**/*.{ts,js}'],
     languageOptions: {
       ecmaVersion: 2021,
