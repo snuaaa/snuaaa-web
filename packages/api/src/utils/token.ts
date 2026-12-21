@@ -6,19 +6,23 @@ export type JWTPayload = {
   level: number;
   autoLogin: boolean;
 };
+
+/** `JWT_SECRET` from the environment. Throws when it is not set. */
+export function getJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set.');
+  }
+  return secret;
+}
+
 // JWT 토큰 생성
 export function createToken(payload: JWTPayload) {
-  let expiresIn;
-  if (payload.autoLogin) {
-    expiresIn = '14d';
-  } else {
-    expiresIn = '1d';
-  }
-
-  const jwtOption = { expiresIn };
+  const expiresIn = payload.autoLogin ? '14d' : '1d';
+  const jwtOption: jwt.SignOptions = { expiresIn };
 
   return new Promise<string>((resolve, reject) => {
-    jwt.sign(payload, process.env.JWT_SECRET, jwtOption, (error, token) => {
+    jwt.sign(payload, getJwtSecret(), jwtOption, (error, token) => {
       if (error) reject(error);
       resolve(token as string);
     });

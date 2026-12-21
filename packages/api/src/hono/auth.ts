@@ -2,7 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import jwt from 'jsonwebtoken';
 import * as Sentry from '@sentry/node';
 import { AuthenticationError } from '../errors';
-import type { JWTPayload } from '../utils/token';
+import { getJwtSecret, type JWTPayload } from '../utils/token';
 
 export type AuthEnvironment = { Variables: { actor: JWTPayload } };
 
@@ -26,12 +26,19 @@ export const requireAuth = createMiddleware<AuthEnvironment>(
       throw new AuthenticationError('Token does not exist.');
     }
 
-    let decoded: JWTPayload;
+    // Outside the try, so a missing secret is a 500, not a 401 for everyone.
+    const secret = getJwtSecret();
+    let verified: string | jwt.JwtPayload;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET) as JWTPayload;
+      verified = jwt.verify(token, secret);
     } catch {
       throw new AuthenticationError('Token is not valid.');
     }
+    // createToken always signs an object, so a string payload is not ours.
+    if (typeof verified === 'string') {
+      throw new AuthenticationError('Token is not valid.');
+    }
+    const decoded = verified as JWTPayload;
 
     context.set('actor', decoded);
     Sentry.setUser({ id: decoded._id });

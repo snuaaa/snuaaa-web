@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { honoApp } from '../../src/hono/app';
 import { api } from '../helpers/request';
+import { testEnv } from '../env';
 
 /**
  * Every endpoint that needs a token. Path params are dummy values: the token
@@ -136,7 +137,7 @@ describe.each(PROTECTED_ENDPOINTS)('%s', (endpoint) => {
   it('rejects an expired token', async () => {
     const expired = jwt.sign(
       { _id: 1, grade: 1, level: 0, autoLogin: false },
-      process.env.JWT_SECRET,
+      testEnv.JWT_SECRET,
       { expiresIn: -10 },
     );
 
