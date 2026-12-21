@@ -26,9 +26,11 @@ export const requireAuth = createMiddleware<AuthEnvironment>(
       throw new AuthenticationError('Token does not exist.');
     }
 
+    // Outside the try, so a missing secret is a 500, not a 401 for everyone.
+    const secret = getJwtSecret();
     let verified: string | jwt.JwtPayload;
     try {
-      verified = jwt.verify(token, getJwtSecret());
+      verified = jwt.verify(token, secret);
     } catch {
       throw new AuthenticationError('Token is not valid.');
     }
