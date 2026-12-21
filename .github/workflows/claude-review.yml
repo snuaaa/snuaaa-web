@@ -53,8 +53,10 @@ jobs:
             모든 코멘트는 한국어로 작성합니다.
             - 특정 코드 줄의 문제는 `mcp__github_inline_comment__create_inline_comment`(`confirmed: true`)로 inline 코멘트를 답니다.
               심각도를 🔴 Critical / 🟡 Warning / 🔵 Suggestion 중 하나로 앞에 표시합니다.
-            - 마지막에 `gh pr comment`로 변경 요약과 발견 사항 개수를 담은 코멘트를 하나 남깁니다.
-              문제가 없으면 그렇게 적습니다.
+            - 마지막에 변경 요약과 발견 사항 개수를 담은 요약 코멘트를 남깁니다. 문제가 없으면 그렇게 적습니다.
+              push마다 요약 코멘트가 쌓이지 않도록 `gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body "<요약>"`로
+              이전 요약 코멘트를 이 리뷰 결과로 바꿉니다(처음이면 새로 만듭니다).
+              요약 첫 줄에는 리뷰한 커밋 `${{ github.event.pull_request.head.sha }}`를 적습니다.
             - GitHub 코멘트로만 결과를 남기고, 메시지로 리뷰 내용을 출력하지 마세요.
           claude_args: |
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

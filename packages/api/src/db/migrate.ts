@@ -29,7 +29,7 @@ async function markBaselineIfExistingDatabase(client: Client) {
   const applied = await client.query(
     'SELECT 1 FROM drizzle.__drizzle_migrations LIMIT 1',
   );
-  if (applied.rowCount > 0) {
+  if ((applied.rowCount ?? 0) > 0) {
     return;
   }
 

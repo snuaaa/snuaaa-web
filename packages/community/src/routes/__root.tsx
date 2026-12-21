@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-router';
 import React, { Suspense, useCallback, useEffect } from 'react';
 
-import '../App.scss';
 import '../index.css';
 
 import { ViewportSizeProvider } from '../contexts/viewportSize';

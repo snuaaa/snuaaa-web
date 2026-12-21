@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { ChevronDown, ExternalLink } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { skyStyle } from '~/components/Home/skyColors';
 import { Avatar } from '~/components/ui';
 import useAuth from '~/hooks/useAuth';
@@ -10,9 +10,11 @@ import { useMyUserInfo } from '~/hooks/queries/useUserQueries';
 import { useSky } from '~/hooks/useSky';
 import { cn } from '~/lib/utils';
 import { Board } from '~/services/types';
+import ChristmasLights from '~/components/Christmas/ChristmasLights';
+import SantaHat from '~/components/Christmas/SantaHat';
+import SnowToggle from '~/components/Christmas/SnowToggle';
 import BrandMark from './BrandMark';
 import ObservationToggle from './ObservationToggle';
-import { CLUB_INTRO_URL, EQUIPMENT_GRADE, canManageUsers } from './constants';
 import { NavSection, useNavSection } from './useNavSection';
 
 const triggerClassName =
@@ -79,12 +81,11 @@ function NavMenu({
 function ProfileMenu() {
   const { authInfo, authLogout } = useAuth();
   const { data: { userInfo: myInfo } = {} } = useMyUserInfo();
-  const { grade } = authInfo.user;
 
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
-        className="rounded-full outline-offset-2"
+        className="relative rounded-full outline-offset-2"
         aria-label="내 메뉴"
       >
         <Avatar
@@ -95,6 +96,7 @@ function ProfileMenu() {
             profile_path: myInfo?.profile_path,
           }}
         />
+        <SantaHat className="top-[-7px] left-[20px] w-6 origin-[45%_76%] rotate-[38deg]" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -107,11 +109,6 @@ function ProfileMenu() {
               마이페이지
             </Link>
           </DropdownMenu.Item>
-          {canManageUsers(grade) && (
-            <DropdownMenu.Item asChild className={itemClassName}>
-              <Link to="/admin/user">회원 관리</Link>
-            </DropdownMenu.Item>
-          )}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item
             className={itemClassName}
@@ -186,33 +183,22 @@ export default function TopNav() {
           <NavMenu label="사진" active={isActive('photo')}>
             <BoardItems boards={readable(photoBoards)} />
           </NavMenu>
-          {grade <= EQUIPMENT_GRADE && (
-            <Link
-              to="/equipment"
-              className={triggerClassName}
-              data-active={isActive('equipment')}
-            >
-              장비 대여
-            </Link>
-          )}
-          <a
-            href={CLUB_INTRO_URL}
-            target="_blank"
-            rel="noreferrer"
+          {/* 장비 대여, 회칙, 역대 임원진, 운영; 동아리 소개 is linked inside. */}
+          <Link
+            to="/club"
             className={triggerClassName}
+            data-active={isActive('club')}
           >
-            동아리 소개
-            <ExternalLink
-              className="size-3.5 opacity-70"
-              aria-label="새 탭에서 열림"
-            />
-          </a>
+            동아리
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
+          <SnowToggle />
           <ObservationToggle />
           <ProfileMenu />
         </div>
       </div>
+      <ChristmasLights />
     </header>
   );
 }

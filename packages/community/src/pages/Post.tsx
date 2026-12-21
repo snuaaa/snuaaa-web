@@ -8,7 +8,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 
-import Loading from '~/components/Common/Loading';
+import { ContentDetailSkeleton } from '~/components/Common/PageSkeletons';
 import EditPost from '~/components/Post/EditPost';
 import PostDetail from '~/components/Post/PostDetail';
 import { Button } from '~/components/ui';
@@ -62,7 +62,7 @@ const Post: FC = () => {
   }
 
   if (!postInfo) {
-    return <Loading />;
+    return <ContentDetailSkeleton />;
   }
 
   if (isEditing) {

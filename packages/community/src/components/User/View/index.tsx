@@ -69,7 +69,7 @@ function UserView({ userUuid, isMyInfo, tab, page }: Props) {
         </div>
       ) : (
         <>
-          <ProfileCard user={user} isMine={isMyInfo} />
+          <ProfileCard user={user} userUuid={userUuid} isMine={isMyInfo} />
           <ActivityList
             userUuid={userUuid ?? user.user_uuid}
             otherNickname={isMyInfo ? undefined : user.nickname}

@@ -12,13 +12,16 @@ export const testEnv = {
   POSTGRESQL_PASSWORD: process.env.TEST_POSTGRESQL_PASSWORD ?? 'postgres',
   DB_HOST: process.env.TEST_DB_HOST ?? 'localhost',
   JWT_SECRET: 'test-jwt-secret',
+  // 32 bytes in base64, for the mobile number encryption.
+  PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  FRESHMAN_SIGNUP_CODE: '3417',
   AWS_REGION: 'ap-northeast-2',
   AWS_ACCESS_KEY_ID: 'test',
   AWS_SECRET_ACCESS_KEY: 'test',
   S3_BUCKET_NAME: 'snuaaa-test',
   SENTRY_DSN: '',
   // Short, so the lock timeout test doesn't wait the default 5 seconds.
-  DB_LOCK_TIMEOUT_MS: '500',
+  DATABASE_LOCK_TIMEOUT_MILLISECONDS: '500',
 };
 
 if (!testEnv.POSTGRESQL_DATABASE.endsWith('_test')) {

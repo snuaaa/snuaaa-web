@@ -75,10 +75,9 @@ describe('board read level (lv_read)', () => {
     });
   });
 
-  // Every route that lists a board's contents checks lv_read.
+  // Every route that reads a board or lists its contents checks lv_read.
   const BOARD_READ_ROUTES = [
-    '/api/board/:board_id/posts',
-    '/api/board/:board_id/tags',
+    '/api/board/:board_id',
     '/api/board/:board_id/exhibitions',
     '/api/photoboard/:board_id/albums',
   ];
@@ -112,11 +111,11 @@ describe('board read level (lv_read)', () => {
     },
   );
 
-  it('GET /api/board/:board_id/posts returns 404 for an unknown board', async () => {
+  it('GET /api/board/:board_id/exhibitions returns 404 for an unknown board', async () => {
     const member = await createUser({ grade: 8 });
 
     const res = await api()
-      .get('/api/board/b_missing/posts')
+      .get('/api/board/b_missing/exhibitions')
       .set('Authorization', bearer(member));
 
     expect(res.status).toBe(404);
@@ -326,18 +325,49 @@ describe('PATCH /api/user/:user_uuid/grade', () => {
       .set('Authorization', bearer(actor))
       .send({ grade });
 
-  it('lets grade 1-3 lower a member below their own grade', async () => {
-    const manager = await createUser({ grade: 3 });
-    const member = await createUser({ grade: 9 });
+  it.each([
+    ['운영진 (3)', 3],
+    ['현 회장 (5)', 5],
+    ['임원진 (6)', 6],
+  ])(
+    'lets %s change a member below their own grade',
+    async (_case, actorGrade) => {
+      const manager = await createUser({ grade: actorGrade });
+      const member = await createUser({ grade: 9 });
 
-    const res = await change(manager, member, 8);
+      const res = await change(manager, member, 8);
 
-    expect(res.status).toBe(200);
-    expect(await gradeOf(member)).toBe(8);
+      expect(res.status).toBe(200);
+      expect(await gradeOf(member)).toBe(8);
+    },
+  );
+
+  it('lets 임원진 (6) confirm 정회원 (8 → 7)', async () => {
+    const officer = await createUser({ grade: 6 });
+    const member = await createUser({ grade: 8 });
+
+    expect((await change(officer, member, 7)).status).toBe(200);
+    expect(await gradeOf(member)).toBe(7);
+  });
+
+  it('lets 현 회장 (5) appoint 임원진 (6) and lower them again', async () => {
+    const president = await createUser({ grade: 5 });
+    const member = await createUser({ grade: 7 });
+
+    expect((await change(president, member, 6)).status).toBe(200);
+    expect(await gradeOf(member)).toBe(6);
+    expect((await change(president, member, 7)).status).toBe(200);
+    expect(await gradeOf(member)).toBe(7);
   });
 
   it.each([
     ['a regular member', 8, 9, 9],
+    ['천왕성 (7)', 7, 9, 8],
+    ['전 회장 (4)', 4, 9, 8],
+    ['임원진, appointing 임원진', 6, 7, 6],
+    ['임원진, on 임원진', 6, 6, 7],
+    ['현 회장, on 전 회장', 5, 4, 7],
+    ['현 회장, to their own grade', 5, 7, 5],
     ['a manager, on a member of the same grade', 3, 3, 9],
     ['a manager, to a grade at or above their own', 3, 9, 3],
   ])('rejects %s with 403', async (_case, actorGrade, targetGrade, grade) => {
@@ -380,7 +410,4 @@ describe('equipment admin endpoints', () => {
       message: 'PERMISSION DENIED',
     });
   });
-
-  // Any logged-in member can start these S3 migrations today.
-  it.todo('POST /api/*/migrate endpoints are limited to admins');
 });

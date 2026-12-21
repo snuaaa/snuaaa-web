@@ -1,13 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import axios from 'axios';
 
+// The same rule as 회원가입.
+import { PASSWORD_HINT, PASSWORD_PATTERN } from '~/components/Auth/signupRules';
 import { Button, Field, Input, Toast, useToast } from '~/components/ui';
 import { useUpdatePassword } from '~/hooks/queries/useUserQueries';
 import AccountLayout from './AccountLayout';
-
-// The same rule as 회원가입.
-const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9^()@$!%*#?&]{8,20}$/;
-const PASSWORD_HINT = '영문과 숫자를 섞어 8~20자';
 
 type Key = 'password' | 'newPassword' | 'newPasswordCf';
 type Errors = Partial<Record<Key, string>>;
@@ -17,9 +15,9 @@ const empty = { password: '', newPassword: '', newPasswordCf: '' };
 function validate(values: typeof empty): Errors {
   return {
     password: values.password ? undefined : '현재 비밀번호를 입력해 주세요.',
-    newPassword: PASSWORD_RULE.test(values.newPassword)
+    newPassword: PASSWORD_PATTERN.test(values.newPassword)
       ? undefined
-      : `${PASSWORD_HINT}로 입력해 주세요.`,
+      : PASSWORD_HINT,
     newPasswordCf:
       values.newPasswordCf === values.newPassword
         ? undefined
@@ -32,7 +30,7 @@ const SERVER_ERRORS: Record<number, Errors> = {
   1011: { password: '현재 비밀번호가 맞지 않아요.' },
   1012: { newPassword: '새 비밀번호를 입력해 주세요.' },
   1013: { newPasswordCf: '새 비밀번호와 같지 않아요.' },
-  1014: { newPassword: `${PASSWORD_HINT}로 입력해 주세요.` },
+  1014: { newPassword: PASSWORD_HINT },
 };
 
 /** 비밀번호 변경. */

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import logo from '~/assets/img/logo_white.png';
 import { cn } from '~/lib/utils';
-import { BackButton } from '~/components/ui';
 import AaaConstellation from '~/components/Layout/AaaConstellation';
 
 // x%, y%, size px, opacity
@@ -124,41 +123,6 @@ export default function AuthLayout({ mobile, children }: AuthLayoutProps) {
             {children}
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-type StepHeaderProps = {
-  step: number;
-  total: number;
-  onBack: () => void;
-};
-
-/** ‹ and 2 / 3 with the progress bar, above each signup step. */
-export function StepHeader({ step, total, onBack }: StepHeaderProps) {
-  return (
-    <div className="flex flex-col gap-2.5 pt-safe-2 pr-4 pb-3.5 pl-1 md:p-0 md:pb-4">
-      <div className="flex items-center justify-between">
-        <BackButton
-          aria-label="이전"
-          onClick={onBack}
-          className="md:-ml-3 md:size-9"
-        />
-        <span className="text-caption font-semibold text-fg-muted">
-          {step} / {total}
-        </span>
-      </div>
-      <div className="flex gap-1.5 pl-3 md:pl-0" aria-hidden>
-        {Array.from({ length: total }, (_, i) => (
-          <span
-            key={i}
-            className={cn(
-              'h-1 flex-1 rounded-full',
-              i < step ? 'bg-primary' : 'bg-gray-200',
-            )}
-          />
-        ))}
       </div>
     </div>
   );

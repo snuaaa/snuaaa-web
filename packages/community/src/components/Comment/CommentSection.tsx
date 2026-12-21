@@ -410,7 +410,7 @@ export default function CommentSection({
       await createComment({
         parentId: contentId,
         data: {
-          parent_comment_id: replyTo?.commentId ?? 0,
+          parent_comment_id: replyTo?.commentId,
           text: draft.trim(),
         },
       });
@@ -473,9 +473,7 @@ export default function CommentSection({
   };
 
   return (
-    // Not a <section>: legacy SCSS styles bare section elements globally.
-    <div
-      role="region"
+    <section
       aria-labelledby="comments-title"
       className={cn('flex flex-col', className)}
     >
@@ -591,6 +589,6 @@ export default function CommentSection({
         loading={deleting}
         onConfirm={confirmDelete}
       />
-    </div>
+    </section>
   );
 }

@@ -1,3 +1,5 @@
+import { redirect } from '@tanstack/react-router';
+
 import { queryClient } from '~/lib/queryClient';
 import { getToken } from '~/utils/token';
 import {
@@ -6,7 +8,12 @@ import {
   sessionQueryOptions,
 } from '~/hooks/queries/useAuthQueries';
 
-export const PUBLIC_PATHS = ['/auth/login', '/auth/signup'];
+export const PUBLIC_PATHS = [
+  '/auth/login',
+  '/auth/signup',
+  '/auth/signup/member',
+  '/auth/signup/freshman',
+];
 
 // 라우트 beforeLoad에서 사용한다. 캐시가 신선하면(5분) 서버를 다시 부르지 않는다.
 export async function loadSession(): Promise<Session | null> {
@@ -26,6 +33,16 @@ export async function loadSession(): Promise<Session | null> {
       return cachedAfterError;
     }
     throw err;
+  }
+}
+
+// 회원가입 페이지의 beforeLoad에서 사용한다. 이미 로그인한 사용자는 메인으로 보낸다.
+// 세션 확인이 실패(500, 네트워크 오류)해도 가입 화면은 보여준다.
+// 가입 직후 자동 로그인은 페이지 안에서 일어나므로 가입 완료 화면은 그대로 남는다.
+export async function redirectIfLoggedIn() {
+  const session = await loadSession().catch(() => null);
+  if (session) {
+    throw redirect({ to: '/', replace: true });
   }
 }
 

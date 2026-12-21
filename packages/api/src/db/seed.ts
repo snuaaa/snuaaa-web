@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import { Client } from 'pg';
-import uuid4 from 'uuid4';
+import { randomUUID } from 'crypto';
 import { runMigrations } from './migrate';
 
 const seedFile = path.join(__dirname, '../../seed/base.sql');
@@ -42,7 +42,7 @@ async function seedAdmin(client: Client) {
   const existing = await client.query('SELECT 1 FROM tb_user WHERE id = $1', [
     ADMIN_ID,
   ]);
-  if (existing.rowCount > 0) {
+  if ((existing.rowCount ?? 0) > 0) {
     console.log(`Admin account "${ADMIN_ID}" already exists, skipped`);
     return;
   }
@@ -52,7 +52,7 @@ async function seedAdmin(client: Client) {
        (user_uuid, id, password, username, nickname, email, grade, level, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $4, $5, 1, 0, now(), now())`,
     [
-      uuid4(),
+      randomUUID(),
       ADMIN_ID,
       bcrypt.hashSync(ADMIN_PASSWORD, 8),
       '관리자',

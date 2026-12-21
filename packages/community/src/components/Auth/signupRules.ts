@@ -1,8 +1,10 @@
 // The same checks the old signup form ran; the API only checks the id's
 // characters, so these are what keep the data tidy.
 export const ID_PATTERN = /^[A-Za-z0-9]{4,12}$/;
-export const PASSWORD_PATTERN =
-  /^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9^()@$!%*#?&]{8,20}$/;
+/** 8–20 characters with a letter and a digit; any special character but spaces. */
+export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*[0-9])[!-~]{8,20}$/;
+export const PASSWORD_HINT =
+  '8~20자, 영문과 숫자를 섞어 주세요 (특수문자 가능)';
 export const NAME_PATTERN = /^[가-힣]{2,6}$|^[A-Za-z ]{2,20}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MOBILE_PATTERN = /^[0-9]{2,4}-?[0-9]{3,4}-?[0-9]{4}$/;
@@ -17,9 +19,6 @@ export function nicknameFor(name: string, aaaNo: string) {
   if (/^[Aa]{3}[0-9]{2}-/.test(aaaNo)) return aaaNo.slice(3, 5) + name;
   return name;
 }
-
-/** A valid 가입번호 makes 해왕성 (8); anything else 명왕성 (9). */
-export const gradeFor = (aaaNo: string) => (AAA_NO_PATTERN.test(aaaNo) ? 8 : 9);
 
 export const GRADE_GUIDE: { grade: number; name: string; role: string }[] = [
   { grade: 1, name: '태양', role: '홈페이지 관리자' },

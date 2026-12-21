@@ -100,6 +100,14 @@ export const test = base.extend<{ api: MockApi; allowRouteError: boolean }>({
     { auto: true },
   ],
   page: async ({ page, allowRouteError }, use) => {
+    // index.html loads outside scripts (the Kakao map SDK, which blocks
+    // parsing, and gtag). Fail them at once, so a slow outside host can't hold
+    // back the load event that page.goto waits for. Only the dev server and
+    // the mocked API are reached.
+    await page.route(
+      (url) => url.origin !== BASE_URL && url.origin !== API_ORIGIN,
+      (route) => route.abort(),
+    );
     const loopErrors: string[] = [];
     const routeErrors: string[] = [];
     page.on('console', (message) => {

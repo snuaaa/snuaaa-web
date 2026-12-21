@@ -7,6 +7,13 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Several packages share one typescript-eslint, so an editor that loads
+    // more than one config can't infer the root: set it explicitly.
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  {
     files: ['**/*.{ts,js}'],
     languageOptions: {
       ecmaVersion: 2021,
@@ -49,6 +56,10 @@ export default tseslint.config(
                 '**/src/models/**',
                 '**/src/controllers/**',
                 '**/src/utils/**',
+                '**/src/services/**',
+                '**/src/repositories/**',
+                '**/src/db/client',
+                '**/src/db/schema',
               ],
               message:
                 'Tests must not depend on the code under test. Use test/helpers.',

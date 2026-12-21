@@ -1,6 +1,26 @@
 import { useState, ChangeEvent, KeyboardEvent, useEffect } from 'react';
 // import { Prompt } from 'react-router'; // removed
 
+// Styles, formerly `sass/pages/_mighty.scss`
+const headerClassName =
+  'my-4 flex w-full items-center justify-center [&_h5]:text-2xl';
+const buttonClassName =
+  'm-2 rounded-lg border-none bg-primary p-4 text-base text-white disabled:cursor-not-allowed disabled:bg-gray-500';
+const inputClassName = 'h-8';
+const optionClassName = 'mx-2 my-[0.2rem] flex items-center';
+const checkboxLabelClassName =
+  'cursor-pointer rounded-2xl border border-primary p-2 text-[0.8rem] select-none peer-checked:bg-primary peer-checked:text-gray-100';
+/** One background per player (at most five), so their columns stand apart. */
+const memberClassNames = [
+  'bg-success-soft',
+  'bg-danger-soft',
+  'bg-navy-100',
+  'bg-warning-soft',
+  'bg-mint-100',
+];
+const memberClassName = (id: number) =>
+  memberClassNames[(id - 1) % memberClassNames.length];
+
 const CalculatorStateEnum = {
   INIT: 0,
   READY: 1,
@@ -158,15 +178,19 @@ function MightyCalculator() {
 
   const makeTable = () => {
     return (
-      <div className="flex items-center center mighty-table-wrp">
-        <table className="mighty-score-table mighty-table">
+      <div className="flex items-center overflow-auto">
+        <table className="p-4 text-[0.9rem] [&_td,&_th]:border [&_td,&_th]:border-gray-400 [&_td,&_th]:p-2 [&_th]:font-bold">
           <thead></thead>
           <tbody>
             <tr>
               <th rowSpan={2}>회차</th>
               {users.map((user) => {
                 return (
-                  <th key={user.id} colSpan={2} className={`member-${user.id}`}>
+                  <th
+                    key={user.id}
+                    colSpan={2}
+                    className={memberClassName(user.id)}
+                  >
                     {user.name}
                   </th>
                 );
@@ -179,7 +203,11 @@ function MightyCalculator() {
             <tr>
               {users.map((user) => {
                 return (
-                  <th key={user.id} colSpan={2} className={`member-${user.id}`}>
+                  <th
+                    key={user.id}
+                    colSpan={2}
+                    className={memberClassName(user.id)}
+                  >
                     {calculateUserScore(allSetInfo, user.id)}
                   </th>
                 );
@@ -194,7 +222,7 @@ function MightyCalculator() {
                     <>
                       <td
                         key={`s${index}-p${user.id}`}
-                        className={`member-${user.id}`}
+                        className={memberClassName(user.id)}
                       >
                         {user.id === setInfo.declarer
                           ? '주'
@@ -204,7 +232,7 @@ function MightyCalculator() {
                       </td>
                       <td
                         key={`s${index}-s${user.id}`}
-                        className={`member-${user.id}`}
+                        className={memberClassName(user.id)}
                       >
                         {user.id === setInfo.declarer
                           ? 2 * setScore
@@ -239,7 +267,7 @@ function MightyCalculator() {
     return users.map((user) => (
       <button
         key={user.id}
-        className="mighty-btn"
+        className={buttonClassName}
         disabled={name === 'friend' && currentSet.declarer === user.id}
         onClick={handleSelect(name, user.id)}
       >
@@ -332,37 +360,47 @@ function MightyCalculator() {
         when={true}
         message="페이지를 나가면 기록은 저장되지 않습니다. 나가시겠습니까?"
       /> */}
-      <div className="mighty-options-wrapper">
-        <h5>점수 옵션</h5>
-        <div className="mighty-options">
-          <div className="mighty-option">
+      <div className="mx-auto w-4/5 rounded-2xl border border-gray-400 p-2">
+        <h5 className="text-center text-base font-bold">점수 옵션</h5>
+        <div className="flex justify-center">
+          <div className={optionClassName}>
             <input
               id="nokiDouble"
               type="checkbox"
+              className="peer hidden"
               checked={options.nokiDouble}
               onChange={(e) =>
                 setOptions({ ...options, nokiDouble: e.target.checked })
               }
             ></input>
-            <label htmlFor="nokiDouble">노기2배</label>
+            <label className={checkboxLabelClassName} htmlFor="nokiDouble">
+              노기2배
+            </label>
           </div>
-          <div className="mighty-option">
+          <div className={optionClassName}>
             <input
               id="runDouble"
               type="checkbox"
+              className="peer hidden"
               checked={options.runDouble}
               onChange={(e) =>
                 setOptions({ ...options, runDouble: e.target.checked })
               }
             ></input>
-            <label htmlFor="runDouble">런2배</label>
+            <label className={checkboxLabelClassName} htmlFor="runDouble">
+              런2배
+            </label>
           </div>
-          <div className="mighty-option">
-            <label className="label-wrp" htmlFor="max">
+          <div className={optionClassName}>
+            <label
+              className="rounded-2xl border border-primary p-2 text-[0.8rem] text-gray-400 select-none"
+              htmlFor="max"
+            >
               최대점수
               <input
                 id="max"
                 type="number"
+                className="w-10"
                 value={options.max}
                 onChange={(e) =>
                   setOptions({ ...options, max: Number(e.target.value) })
@@ -374,18 +412,18 @@ function MightyCalculator() {
       </div>
       {calState === CalculatorStateEnum.INIT && (
         <>
-          <div className="mighty-header-wrp">
+          <div className={headerClassName}>
             <h5>참여하는 사람의 이름을 입력해 주세요.</h5>
           </div>
-          <div className="flex items-center center">
+          <div className="flex items-center">
             <input
               type="text"
-              className="mighty-input"
+              className={inputClassName}
               onChange={handleInputUser}
               onKeyDown={handleKeyDown}
               value={newUser}
             />
-            <button className="mighty-btn" onClick={addUser}>
+            <button className={buttonClassName} onClick={addUser}>
               추가
             </button>
           </div>
@@ -393,9 +431,9 @@ function MightyCalculator() {
       )}
       {calState === CalculatorStateEnum.READY && (
         <>
-          <div className="mighty-header-wrp">
+          <div className={headerClassName}>
             <button
-              className="mighty-btn"
+              className={buttonClassName}
               onClick={() => setCalState(CalculatorStateEnum.SET_SET)}
             >
               세트 정보 입력
@@ -405,10 +443,10 @@ function MightyCalculator() {
       )}
       {calState === CalculatorStateEnum.SET_SET && (
         <>
-          <div className="mighty-header-wrp">
+          <div className={headerClassName}>
             {inputState > 0 && (
               <i
-                className="ri-arrow-left-circle-line mighty-btn-back"
+                className="ri-arrow-left-circle-line cursor-pointer text-2xl text-primary"
                 onClick={() => setInputState(inputState - 1)}
               ></i>
             )}
@@ -425,14 +463,12 @@ function MightyCalculator() {
                       : ''}
             </h5>
           </div>
-          <div className="flex items-center center">
+          <div className="flex items-center">
             {inputState === InputStateEnum.SELECT_DECLARER ? (
               <>{makeSelectUserList('declarer')}</>
             ) : inputState === InputStateEnum.INPUT_PLEGE ? (
               <>
-                <label className="mighty-toggle" htmlFor="kiruda">
-                  노기루다
-                </label>
+                <label htmlFor="kiruda">노기루다</label>
                 <input
                   id="kiruda"
                   name="kiruda"
@@ -444,11 +480,11 @@ function MightyCalculator() {
                   type="number"
                   min={13}
                   max={20}
-                  className="mighty-input"
+                  className={inputClassName}
                   value={currentSet.pledge}
                   onChange={handleInput('pledge')}
                 />
-                <button className="mighty-btn" onClick={clickBtn}>
+                <button className={buttonClassName} onClick={clickBtn}>
                   다음
                 </button>
               </>
@@ -460,11 +496,11 @@ function MightyCalculator() {
                   type="number"
                   min={0}
                   max={20}
-                  className="mighty-input"
+                  className={inputClassName}
                   value={currentSet.fulfillment}
                   onChange={handleInput('fulfillment')}
                 />
-                <button className="mighty-btn" onClick={clickBtn}>
+                <button className={buttonClassName} onClick={clickBtn}>
                   다음
                 </button>
               </>
@@ -475,9 +511,9 @@ function MightyCalculator() {
         </>
       )}
       {calState === CalculatorStateEnum.EDIT_SET && (
-        <div className="enif-popup">
-          <div className="enif-popup-content">
-            <div className="mighty-header-wrp">
+        <div className="fixed inset-0 z-30 flex animate-overlay-in items-center justify-center bg-black/60 motion-reduce:animate-none">
+          <div className="relative z-99 mt-[10%] w-[90%] animate-light-in bg-surface px-4 pt-4 pb-12 motion-reduce:animate-none md:mt-0 md:w-[500px] md:p-8">
+            <div className={headerClassName}>
               <h5>
                 {inputState === InputStateEnum.SELECT_DECLARER
                   ? '주공을 선택하세요.'
@@ -490,14 +526,12 @@ function MightyCalculator() {
                         : ''}
               </h5>
             </div>
-            <div className="flex items-center center">
+            <div className="flex items-center">
               {inputState === InputStateEnum.SELECT_DECLARER ? (
                 <>{makeSelectUserList('declarer')}</>
               ) : inputState === InputStateEnum.INPUT_PLEGE ? (
                 <>
-                  <label className="mighty-toggle" htmlFor="kiruda">
-                    노기루다
-                  </label>
+                  <label htmlFor="kiruda">노기루다</label>
                   <input
                     id="kiruda"
                     name="kiruda"
@@ -509,11 +543,11 @@ function MightyCalculator() {
                     type="number"
                     min={13}
                     max={20}
-                    className="mighty-input"
+                    className={inputClassName}
                     value={currentSet.pledge}
                     onChange={handleInput('pledge')}
                   />
-                  <button className="mighty-btn" onClick={clickBtn}>
+                  <button className={buttonClassName} onClick={clickBtn}>
                     다음
                   </button>
                 </>
@@ -525,11 +559,11 @@ function MightyCalculator() {
                     type="number"
                     min={0}
                     max={20}
-                    className="mighty-input"
+                    className={inputClassName}
                     value={currentSet.fulfillment}
                     onChange={handleInput('fulfillment')}
                   />
-                  <button className="mighty-btn" onClick={clickBtn}>
+                  <button className={buttonClassName} onClick={clickBtn}>
                     다음
                   </button>
                 </>

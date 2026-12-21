@@ -7,7 +7,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 
-import Loading from '~/components/Common/Loading';
+import { ContentDetailSkeleton } from '~/components/Common/PageSkeletons';
 import DocuDetail from '~/components/Document/DocuDetail';
 import EditDocu from '~/components/Document/EditDocu';
 import { Button } from '~/components/ui';
@@ -41,7 +41,7 @@ function DocumentPage() {
   }
 
   if (!docuInfo) {
-    return <Loading />;
+    return <ContentDetailSkeleton />;
   }
 
   if (isEditing) {
