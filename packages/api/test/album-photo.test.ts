@@ -97,7 +97,10 @@ describe('POST /api/photoboard/:board_id/album', () => {
       .get(`/api/photoboard/${board.board_id}/albums`)
       .set('Authorization', bearer(author));
     const byTitle = Object.fromEntries(
-      read.body.albumInfo.map((album) => [album.title, album]),
+      read.body.albumInfo.map((album: { title: string }) => [
+        album.title,
+        album,
+      ]),
     );
     for (const isPrivate of [true, false]) {
       const album = byTitle[`album ${isPrivate}`];

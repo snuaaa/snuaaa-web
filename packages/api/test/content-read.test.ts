@@ -265,13 +265,13 @@ describe('GET /api/document', () => {
     const second = await get('/api/document?page=2', author);
 
     expect(first.body.docCount).toBe(12);
-    expect(first.body.docInfo.map((d) => d.content_id)).toEqual(
-      newestFirst.slice(0, 10),
-    );
+    expect(
+      first.body.docInfo.map((d: { content_id: number }) => d.content_id),
+    ).toEqual(newestFirst.slice(0, 10));
     expect(second.body.docCount).toBe(12);
-    expect(second.body.docInfo.map((d) => d.content_id)).toEqual(
-      newestFirst.slice(10),
-    );
+    expect(
+      second.body.docInfo.map((d: { content_id: number }) => d.content_id),
+    ).toEqual(newestFirst.slice(10));
   });
 
   it('filters by category and generation, ignoring empty values', async () => {
@@ -295,7 +295,9 @@ describe('GET /api/document', () => {
       author,
     );
     expect(filtered.body.docCount).toBe(1);
-    expect(filtered.body.docInfo.map((d) => d.content_id)).toEqual([match]);
+    expect(
+      filtered.body.docInfo.map((d: { content_id: number }) => d.content_id),
+    ).toEqual([match]);
 
     const empty = await get('/api/document?category=&generation=', author);
     expect(empty.body.docCount).toBe(3);
@@ -315,13 +317,17 @@ describe('GET /api/document', () => {
 
     const member = await get('/api/document', author);
     expect(member.body.docCount).toBe(1);
-    expect(member.body.docInfo.map((d) => d.content_id)).toEqual([open]);
+    expect(
+      member.body.docInfo.map((d: { content_id: number }) => d.content_id),
+    ).toEqual([open]);
 
     const staffView = await get('/api/document', staff);
     expect(staffView.body.docCount).toBe(2);
-    expect(staffView.body.docInfo.map((d) => d.content_id).sort()).toEqual(
-      [open, hidden].sort(),
-    );
+    expect(
+      staffView.body.docInfo
+        .map((d: { content_id: number }) => d.content_id)
+        .sort(),
+    ).toEqual([open, hidden].sort());
   });
 
   it('returns 400 for a generation that is not a number', async () => {
@@ -477,13 +483,15 @@ describe('GET /api/post/list', () => {
 
     const all = await get('/api/post/list', author);
     expect(all.body.count).toBe(4);
-    expect(all.body.rows.map((p) => p.content_id)).toEqual(newestFirst);
+    expect(
+      all.body.rows.map((p: { content_id: number }) => p.content_id),
+    ).toEqual(newestFirst);
 
     const page = await get('/api/post/list?limit=2&offset=1', author);
     expect(page.body.count).toBe(4);
-    expect(page.body.rows.map((p) => p.content_id)).toEqual(
-      newestFirst.slice(1, 3),
-    );
+    expect(
+      page.body.rows.map((p: { content_id: number }) => p.content_id),
+    ).toEqual(newestFirst.slice(1, 3));
 
     const ignored = await get('/api/post/list?limit=&offset=abc', author);
     expect(ignored.body.rows).toHaveLength(4);
@@ -551,7 +559,9 @@ describe('GET /api/post/list', () => {
         author,
       );
       expect(response.status).toBe(200);
-      return response.body.rows.map((p) => p.content_id);
+      return response.body.rows.map(
+        (p: { content_id: number }) => p.content_id,
+      );
     };
 
     expect(await search('title', 'Orion')).toEqual([inTitle]);

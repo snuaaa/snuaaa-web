@@ -1,5 +1,5 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import uuid4 from 'uuid4';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import 'dotenv/config';
 
@@ -36,7 +36,7 @@ export async function uploadImageToS3(
     },
   });
 
-  const uuid = uuid4();
+  const uuid = randomUUID();
 
   // S3 업로드 설정
   const bucketName = process.env.S3_BUCKET_NAME;
@@ -73,7 +73,7 @@ export async function uploadFileToS3(
     },
   });
 
-  const uuid = uuid4();
+  const uuid = randomUUID();
   const bucketName = process.env.S3_BUCKET_NAME;
   const ext = path.extname(originalFilename);
   const key = `file/${resourceType}/${getDateString()}/${uuid}${ext}`;

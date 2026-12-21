@@ -31,7 +31,10 @@ describe('GET /api/board', () => {
       .set('Authorization', bearer(member));
 
     expect(res.status).toBe(200);
-    expect(res.body.map((b) => b.board_id)).toEqual(['b_member', 'b_all']);
+    expect(res.body.map((b: { board_id: string }) => b.board_id)).toEqual([
+      'b_member',
+      'b_all',
+    ]);
     expect(res.body[0]).toMatchObject({ tags: [], categories: [] });
   });
 
