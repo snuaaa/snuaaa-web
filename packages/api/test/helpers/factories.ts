@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import jwt from 'jsonwebtoken';
 import { insert } from './sql';
+import { testEnv } from '../env';
 
 /*
  * Factories insert rows with SQL, not through the app's models or
@@ -58,6 +59,7 @@ export async function createUser(overrides: UserOverrides = {}) {
 
 export type Board = {
   board_id: string;
+  board_name: string;
   lv_read: number;
   lv_write: number;
   lv_edit: number;
@@ -65,7 +67,6 @@ export type Board = {
 
 type BoardOverrides = Partial<
   Board & {
-    board_name: string;
     board_type: string;
     board_desc: string;
     menu: number;
@@ -97,6 +98,20 @@ export async function createCategory(board: Board) {
   });
 }
 
+type ContentOverrides = {
+  type?: string;
+  title?: string;
+  text?: string;
+  parent_id?: number;
+  comment_num?: number;
+  like_num?: number;
+  category_id?: string;
+  view_num?: number;
+  created_at?: Date;
+  updated_at?: Date;
+  deleted_at?: Date;
+};
+
 /**
  * Creates a `tb_content` row, without a detail row (e.g. a parent album the
  * test only needs to exist). `createPost` adds the `tb_post` row too.
@@ -104,19 +119,7 @@ export async function createCategory(board: Board) {
 export async function createContent(
   author: User,
   board: Board,
-  overrides: {
-    type?: string;
-    title?: string;
-    text?: string;
-    parent_id?: number;
-    comment_num?: number;
-    like_num?: number;
-    category_id?: string;
-    view_num?: number;
-    created_at?: Date;
-    updated_at?: Date;
-    deleted_at?: Date;
-  } = {},
+  overrides: ContentOverrides = {},
 ) {
   const n = next();
   const content = await insert<{ content_id: number }>('tb_content', {
@@ -137,7 +140,7 @@ export async function createContent(
 export async function createPost(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> = {},
+  overrides: Omit<ContentOverrides, 'type'> = {},
 ) {
   const contentId = await createContent(author, board, {
     ...overrides,
@@ -151,7 +154,7 @@ export async function createPost(
 export async function createDocument(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> & {
+  overrides: Omit<ContentOverrides, 'type'> & {
     generation?: number;
   } = {},
 ) {
@@ -168,7 +171,7 @@ export async function createDocument(
 export async function createAlbum(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> & {
+  overrides: Omit<ContentOverrides, 'type'> & {
     is_private?: boolean | null;
     tn_photo_id?: number | null;
   } = {},
@@ -193,7 +196,7 @@ export async function createAlbum(
 export async function createPhoto(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> & {
+  overrides: Omit<ContentOverrides, 'type'> & {
     photo?: Record<string, unknown>;
   } = {},
 ) {
@@ -219,7 +222,7 @@ export async function createPhoto(
 export async function createExhibition(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> & {
+  overrides: Omit<ContentOverrides, 'type'> & {
     exhibition?: Record<string, unknown>;
   } = {},
 ) {
@@ -254,7 +257,7 @@ export async function createExhibition(
 export async function createExhibitPhoto(
   author: User,
   board: Board,
-  overrides: Omit<Parameters<typeof createContent>[2], 'type'> & {
+  overrides: Omit<ContentOverrides, 'type'> & {
     exhibitPhoto?: Record<string, unknown>;
   } = {},
 ) {
@@ -478,7 +481,7 @@ export function bearer(
 ) {
   const token = jwt.sign(
     { _id: user.user_id, grade: user.grade, level: user.level, autoLogin },
-    process.env.JWT_SECRET,
+    testEnv.JWT_SECRET,
     { expiresIn: autoLogin ? '14d' : '1d' },
   );
   return `Bearer ${token}`;
