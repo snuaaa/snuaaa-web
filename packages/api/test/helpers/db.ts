@@ -510,15 +510,17 @@ export async function countGradeLogs() {
 
 /**
  * The user's contact details as stored: the mobile number (encrypted, or
- * legacy plain text), the email, and when they agreed to share them.
+ * legacy plain text), the email (the same) and its hash, and when they agreed to share them.
  */
 export async function storedContactOf(user: Pick<User, 'user_id'>) {
   const [row] = await query<{
     mobile: string | null;
     email: string | null;
+    email_hash: string | null;
     privacy_agreed_at: Date | null;
   }>(
-    'SELECT mobile, email, privacy_agreed_at FROM tb_user WHERE user_id = $1',
+    `SELECT mobile, email, email_hash, privacy_agreed_at
+       FROM tb_user WHERE user_id = $1`,
     [user.user_id],
   );
   return row;
@@ -548,4 +550,25 @@ export async function signedUpMember(loginId: string) {
 export async function countUsers() {
   const [row] = await query<{ count: string }>('SELECT count(*) FROM tb_user');
   return Number(row.count);
+}
+
+/** Forgets the email's hash, as in a row stored before emails were hashed. */
+export async function clearEmailHash(user: Pick<User, 'user_id'>) {
+  await query('UPDATE tb_user SET email_hash = NULL WHERE user_id = $1', [
+    user.user_id,
+  ]);
+}
+
+/** Moves every mailed code back in time, as if it was sent earlier. */
+export async function ageEmailCodes(minutes: number) {
+  await query(
+    `UPDATE tb_email_verification
+        SET created_at = created_at - $1 * interval '1 minute'`,
+    [minutes],
+  );
+}
+
+/** Every mailed code's row (`tb_email_verification`), oldest first. */
+export async function emailCodeRows() {
+  return query('SELECT * FROM tb_email_verification ORDER BY id');
 }

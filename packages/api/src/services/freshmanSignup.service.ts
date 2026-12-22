@@ -3,7 +3,8 @@ import { createHash, randomUUID, timingSafeEqual } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
-import { encrypt } from '../utils/encryption';
+import { encrypt, hashEmail } from '../utils/encryption';
+import { claimVerifiedEmail } from './emailVerification.service';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
@@ -24,8 +25,6 @@ export const FRESHMAN_SIGNUP_CLOSED_CODE = 2001;
 export const WRONG_SIGNUP_CODE = 2002;
 /** The login id is taken. */
 export const LOGIN_ID_TAKEN_CODE = 2003;
-/** A member already has the email. */
-export const EMAIL_TAKEN_CODE = 2004;
 
 export const SNU_EMAIL_DOMAIN = 'snu.ac.kr';
 
@@ -61,6 +60,8 @@ export type FreshmanSignupInput = {
   major: string;
   /** The part of the SNU email before `@snu.ac.kr`. */
   emailId: string;
+  /** What `verifyEmailCode` answered for the email. */
+  emailToken: string;
   mobile: string;
   id: string;
   password: string;
@@ -108,7 +109,7 @@ function validate(input: FreshmanSignupInput) {
  * The web adds the profile photo once the member is signed in.
  *
  * Throws 403 when freshman signup is closed, 400 for an invalid field, a wrong
- * code (code 2002), and 409 when the login id or the email is taken.
+ * code (code 2002) or an email that isn't verified (2008), and 409 when the login id or the email is taken.
  */
 export async function signUpFreshman(
   input: FreshmanSignupInput,
@@ -139,9 +140,7 @@ export async function signUpFreshman(
     if (await users.isLoginIdTaken(input.id, transaction)) {
       throw new ConflictError('id is taken', { code: LOGIN_ID_TAKEN_CODE });
     }
-    if (await users.isEmailTaken(fields.email, transaction)) {
-      throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
-    }
+    await claimVerifiedEmail(fields.email, input.emailToken, transaction);
     const sequence =
       (await users.maxClubNumberSequence(generation, transaction)) + 1;
     const aaaNo = `${generation}AAA-${String(sequence).padStart(3, '0')}`;
@@ -155,7 +154,8 @@ export async function signUpFreshman(
         aaa_no: aaaNo,
         col_no: fields.colNo,
         major: fields.major,
-        email: fields.email,
+        email: encrypt(fields.email),
+        email_hash: hashEmail(fields.email),
         mobile: encrypt(fields.mobile),
         privacy_agreed_at: now,
         grade: MEMBER_GRADE,

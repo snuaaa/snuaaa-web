@@ -9,7 +9,8 @@ import {
 import * as contactViews from '../repositories/contactViewLog.repository';
 import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
-import { decrypt, encrypt } from '../utils/encryption';
+import { decrypt, encrypt, hashEmail } from '../utils/encryption';
+import { assertEmailFree } from './emailVerification.service';
 import type { Actor } from './types';
 
 /** Grades a member can hold. There is no grade 2; 1 is the most privileged. */
@@ -63,13 +64,18 @@ function nicknameOf(clubNumber: string | null | undefined, name: string) {
   return (generationOf(clubNumber) ?? '') + name;
 }
 
-export type ProfileInput = Omit<users.ProfileFields, 'nickname' | 'grade'>;
+export type ProfileInput = Omit<
+  users.ProfileFields,
+  'nickname' | 'grade' | 'email_hash'
+>;
 
 /**
  * Saves the actor's own profile; fields left `undefined` stay. The nickname
  * follows the name and the club number. A new member (grade 9) who gives
  * any club number becomes a member (grade 8); other grades stay. Throws 404
- * when the actor left, and 400 when the nickname would be too long.
+ * when the actor left, 400 when the nickname would be too long, and 409
+ * (code 2004) for an email another member has. An unchanged email is always
+ * fine, since members from before that check may share one.
  */
 export async function updateMyProfile(actor: Actor, input: ProfileInput) {
   const current = await users.findGrade(actor._id);
@@ -90,10 +96,30 @@ export async function updateMyProfile(actor: Actor, input: ProfileInput) {
       : input.aaa_no
         ? MEMBER_GRADE
         : NEW_MEMBER_GRADE;
+  // Undefined leaves the hash as it is, like the email.
+  const emailHash =
+    input.email === undefined
+      ? undefined
+      : input.email
+        ? hashEmail(input.email)
+        : null;
   await withTransaction(async (transaction) => {
+    if (
+      emailHash &&
+      emailHash !== (await users.findEmailHash(actor._id, transaction))
+    ) {
+      await assertEmailFree(emailHash, actor._id, transaction);
+    }
     await users.updateProfile(
       actor._id,
-      { ...input, mobile: encrypt(input.mobile), nickname, grade },
+      {
+        ...input,
+        email: encrypt(input.email),
+        email_hash: emailHash,
+        mobile: encrypt(input.mobile),
+        nickname,
+        grade,
+      },
       transaction,
     );
     if (grade !== current.grade) {
@@ -299,7 +325,11 @@ export async function retrieveMyInfo(actor: Actor) {
   if (!info) {
     throw new NotFoundError('id is not correct');
   }
-  return { ...info, mobile: decrypt(info.mobile) };
+  return {
+    ...info,
+    email: decrypt(info.email),
+    mobile: decrypt(info.mobile),
+  };
 }
 
 /** Another member's profile, or null for an unknown member. */

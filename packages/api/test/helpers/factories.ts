@@ -1,5 +1,11 @@
 import bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
+import {
+  createHash,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  randomUUID,
+} from 'crypto';
 import jwt from 'jsonwebtoken';
 import { insert } from './sql';
 import { testEnv } from '../env';
@@ -28,7 +34,8 @@ type UserOverrides = Partial<
   Pick<User, 'id' | 'nickname' | 'grade' | 'level'>
 > & {
   username?: string | null;
-  email?: string;
+  /** Stored as plain text, like before encryption, with its hash. */
+  email?: string | null;
   mobile?: string;
   major?: string;
   aaa_no?: string | null;
@@ -38,16 +45,51 @@ type UserOverrides = Partial<
   password?: string;
 };
 
+/** The hash the API finds a member by email with (`email_hash`). */
+export function emailHashOf(email: string) {
+  const key = hkdfSync(
+    'sha256',
+    Buffer.from(testEnv.PII_ENCRYPTION_KEY, 'base64'),
+    '',
+    'email',
+    32,
+  );
+  return createHmac('sha256', Buffer.from(key))
+    .update(email.toLowerCase())
+    .digest('hex');
+}
+
+/**
+ * Marks the email as verified with a mailed code, and answers the
+ * `emailToken` a signup sends for it.
+ */
+export async function verifyEmail(email: string, verifiedAt = new Date()) {
+  const token = randomBytes(32).toString('base64url');
+  await insert('tb_email_verification', {
+    email_hash: emailHashOf(email),
+    code_hash: 'used',
+    token_hash: createHash('sha256').update(token).digest('hex'),
+    verified_at: verifiedAt,
+    created_at: verifiedAt,
+  });
+  return token;
+}
+
 export async function createUser(overrides: UserOverrides = {}) {
   const n = next();
-  const { password = DEFAULT_PASSWORD, ...rest } = overrides;
+  const {
+    password = DEFAULT_PASSWORD,
+    email = `user${n}@example.com`,
+    ...rest
+  } = overrides;
   return insert<User>('tb_user', {
     user_uuid: randomUUID(),
     id: `user${n}`,
     password: bcrypt.hashSync(password, 4),
     username: `User ${n}`,
     nickname: `nick${n}`,
-    email: `user${n}@example.com`,
+    email,
+    email_hash: email && emailHashOf(email),
     mobile: '010-0000-0000',
     grade: 9,
     level: 0,

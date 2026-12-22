@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
-import { bearer, createUser, type User } from './helpers/factories';
+import {
+  bearer,
+  createUser,
+  emailHashOf,
+  type User,
+} from './helpers/factories';
 import {
   gradeOf,
   profileOf,
   softDeleteUser,
+  storedContactOf,
   withGradeChangedDuring,
   withRowsLocked,
 } from './helpers/db';
@@ -45,7 +51,7 @@ describe('PATCH /api/user', () => {
       aaa_no: '23AAA-12',
       col_no: '23',
       major: 'Physics',
-      email: 'hong@example.com',
+      email: expect.stringMatching(/^v1:/),
       mobile: expect.stringMatching(/^v1:/),
       introduction: 'Hello',
       grade: 8,
@@ -65,6 +71,74 @@ describe('PATCH /api/user', () => {
 
     expect((await profileOf(user)).mobile).not.toContain('5678');
     expect(own.body.userInfo.mobile).toBe('010-1234-5678');
+  });
+
+  it('stores the email encrypted, and answers it decrypted to the member', async () => {
+    const user = await createUser({ grade: 8 });
+
+    await edit(user, PROFILE);
+    const own = await api()
+      .get('/api/userinfo')
+      .set('Authorization', bearer(user));
+
+    expect(await storedContactOf(user)).toMatchObject({
+      email: expect.stringMatching(/^v1:/),
+      email_hash: emailHashOf('hong@example.com'),
+    });
+    expect(own.body.userInfo.email).toBe('hong@example.com');
+  });
+
+  it("answers 409 for another member's email, whatever its case, and saves nothing", async () => {
+    await createUser({ email: 'hong@example.com' });
+    const user = await createUser({ grade: 8 });
+    const before = await profileOf(user);
+
+    const response = await edit(user, {
+      ...PROFILE,
+      email: 'Hong@Example.com',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      message: 'email is taken',
+      code: 2004,
+    });
+    expect(await profileOf(user)).toEqual(before);
+  });
+
+  it('saves the other fields of a member whose email was already shared', async () => {
+    await createUser({ email: 'hong@example.com' });
+    const user = await createUser({ grade: 8, email: 'hong@example.com' });
+
+    const response = await edit(user, PROFILE);
+
+    expect(response.status).toBe(200);
+    expect(await profileOf(user)).toMatchObject({ major: 'Physics' });
+  });
+
+  it('gives an email to only one of two members who take it at once', async () => {
+    const users = [await createUser(), await createUser()];
+
+    const responses = await Promise.all(
+      users.map((user) => edit(user, { email: 'new@example.com' })),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 409,
+    ]);
+  });
+
+  it('frees the email it clears', async () => {
+    const user = await createUser({ email: 'hong@example.com' });
+    const other = await createUser();
+
+    await edit(user, { email: null });
+
+    expect(await storedContactOf(user)).toMatchObject({
+      email: null,
+      email_hash: null,
+    });
+    expect((await edit(other, { email: 'hong@example.com' })).status).toBe(200);
   });
 
   it('keeps an empty mobile number empty', async () => {

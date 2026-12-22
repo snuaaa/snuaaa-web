@@ -245,7 +245,8 @@ export function CheckRow({
 
 /**
  * 개인정보 수집·이용 동의. 임원진 may read the mobile number to reach the
- * member; the API stores it encrypted and clears it on leaving.
+ * member; the API stores it and the email encrypted, and clears both on
+ * leaving.
  */
 export function PrivacyConsent({
   items,
@@ -271,7 +272,7 @@ export function PrivacyConsent({
         <dd>휴대폰 번호는 임원진(토성 이상)만 볼 수 있어요</dd>
         <dt className="text-fg-muted">보관</dt>
         <dd>
-          휴대폰 번호는 암호화해서 보관하고, 탈퇴하면 연락처를 바로 지워요
+          휴대폰 번호와 이메일은 암호화해서 보관하고, 탈퇴하면 바로 지워요
         </dd>
       </dl>
       <p className="text-caption leading-normal text-fg-muted">

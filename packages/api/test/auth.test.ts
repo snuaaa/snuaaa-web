@@ -8,7 +8,12 @@ import {
   storedContactOf,
   usersWithLoginId,
 } from './helpers/db';
-import { bearer, createUser, DEFAULT_PASSWORD } from './helpers/factories';
+import {
+  bearer,
+  createUser,
+  DEFAULT_PASSWORD,
+  verifyEmail,
+} from './helpers/factories';
 
 describe('POST /api/auth/login', () => {
   it('returns a token and the user without the password', async () => {
@@ -367,9 +372,13 @@ const signupForm = (overrides: Record<string, string> = {}) => ({
   ...overrides,
 });
 
-function signUp(fields: Record<string, string>) {
+/** Signs up with the form's email verified. */
+async function signUp(fields: Record<string, string>) {
+  const emailToken = await verifyEmail(fields.email);
   // The web posts to `auth/signup/`, with a trailing slash.
-  return api().post('/api/auth/signup/').send(fields);
+  return api()
+    .post('/api/auth/signup/')
+    .send({ ...fields, emailToken });
 }
 
 const badRequest = (message: string) => ({
@@ -394,8 +403,8 @@ describe('POST /api/auth/signup', () => {
         aaa_no: '23AAA-12',
         col_no: '23',
         major: '물리천문학부',
-        email: 'hong@example.com',
-        // Encrypted; GET /api/userinfo answers it decrypted.
+        // Encrypted; GET /api/userinfo answers them decrypted.
+        email: expect.stringMatching(/^v1:/),
         mobile: expect.stringMatching(/^v1:/),
         introduction: '안녕하세요',
         grade: 8,
@@ -415,7 +424,7 @@ describe('POST /api/auth/signup', () => {
     expect(login.status).toBe(200);
   });
 
-  it('stores the mobile number encrypted, and answers it decrypted to the member', async () => {
+  it('stores the contact details encrypted, and answers them decrypted to the member', async () => {
     await signUp(signupForm());
     const [stored] = await usersWithLoginId('newbie');
     expect(stored.mobile).not.toContain('1234');
@@ -428,6 +437,13 @@ describe('POST /api/auth/signup', () => {
       .set('Authorization', `Bearer ${login.body.token}`);
 
     expect(own.body.userInfo.mobile).toBe('010-1234-5678');
+    expect(own.body.userInfo.email).toBe('hong@example.com');
+    // So do the login and the session check, which the web caches.
+    expect(login.body.userInfo.email).toBe('hong@example.com');
+    const session = await api()
+      .get('/api/auth/check')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    expect(session.body.userInfo.email).toBe('hong@example.com');
   });
 
   it.each([

@@ -11,7 +11,7 @@ import {
 import { SignupFlow, type SignedUp } from '~/components/Auth/SignupFlow';
 import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
 import useSignUp from '~/hooks/useSignUp';
-import AuthService, { FRESHMAN_SIGNUP_ERRORS } from '~/services/AuthService';
+import AuthService, { SIGNUP_ERRORS } from '~/services/AuthService';
 
 type Step = 'guide' | 'account' | 'info' | 'pay';
 const STEPS: { key: Step; name: string }[] = [
@@ -27,6 +27,7 @@ const emptyInfo: FreshmanInfoValues = {
   entranceYear: '',
   major: '',
   emailId: '',
+  emailToken: '',
   mobile: '',
 };
 const emptyAccount: AccountValues = { id: '', password: '', passwordCf: '' };
@@ -41,13 +42,15 @@ function failure(err: unknown) {
     return '가입하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
   }
   switch (err.response.data?.code) {
-    case FRESHMAN_SIGNUP_ERRORS.wrongCode:
+    case SIGNUP_ERRORS.wrongCode:
       return '코드가 맞지 않아요. 정회원에게 다시 확인해 주세요.';
-    case FRESHMAN_SIGNUP_ERRORS.idTaken:
+    case SIGNUP_ERRORS.idTaken:
       return '그새 다른 사람이 이 아이디로 가입했어요. 아이디를 바꿔 주세요.';
-    case FRESHMAN_SIGNUP_ERRORS.emailTaken:
+    case SIGNUP_ERRORS.emailTaken:
       return '이 SNU 메일로 가입한 회원이 이미 있어요. 임원에게 문의해 주세요.';
-    case FRESHMAN_SIGNUP_ERRORS.closed:
+    case SIGNUP_ERRORS.emailNotVerified:
+      return 'SNU 메일 인증이 만료됐어요. 이전 단계에서 다시 인증해 주세요.';
+    case SIGNUP_ERRORS.closed:
       return '지금은 신입생 가입을 받지 않아요.';
     default:
       return '가입하지 못했어요. 입력한 내용을 확인해 주세요.';
@@ -82,12 +85,12 @@ function SignUpFreshman() {
         }),
       account,
       (err) => {
+        const code = isAxiosError(err) ? err.response?.data?.code : undefined;
         // Someone took the id since the account step: go back to change it.
-        if (
-          isAxiosError(err) &&
-          err.response?.data?.code === FRESHMAN_SIGNUP_ERRORS.idTaken
-        ) {
-          setStep('account');
+        if (code === SIGNUP_ERRORS.idTaken) setStep('account');
+        // The token is no use any more: 회원 정보 asks to verify again.
+        if (code === SIGNUP_ERRORS.emailNotVerified) {
+          setInfo((prev) => ({ ...prev, emailToken: '' }));
         }
         return failure(err);
       },

@@ -3,8 +3,9 @@ import { randomUUID } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
-import { encrypt } from '../utils/encryption';
+import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
+import { claimVerifiedEmail, parseEmail } from './emailVerification.service';
 import {
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
@@ -92,7 +93,7 @@ export async function logIn(
   await recordLogin(member.user_id, member.login_at);
   const { password: _password, ...userInfo } = member;
   return {
-    userInfo,
+    userInfo: { ...userInfo, email: decrypt(userInfo.email) },
     autoLogin,
     token: await tokenFor(member, autoLogin),
   };
@@ -113,7 +114,7 @@ export async function checkSession(actor: JWTPayload) {
   }
   await recordLogin(member.user_id, member.login_at);
   return {
-    userInfo: member,
+    userInfo: { ...member, email: decrypt(member.email) },
     autoLogin: actor.autoLogin,
     token: await tokenFor(member, actor.autoLogin),
   };
@@ -139,6 +140,8 @@ export type SignUpInput = {
   schoolNum?: string;
   major?: string;
   email?: string;
+  /** What `verifyEmailCode` answered for the email. */
+  emailToken?: string;
   mobile?: string;
   introduction?: string;
   /** 'true' when the member agreed that 임원진 may read their mobile. */
@@ -149,13 +152,13 @@ export type SignUpInput = {
  * Creates a member. A valid club number gives the nickname its generation
  * and grade 8; any other club number is dropped and the member starts at
  * grade 9. The web adds the profile photo once the member is signed in.
+ *
+ * Throws 409 when the login id or the email (code 2004) is taken, and 400
+ * for an invalid field or an email that isn't verified (code 2008).
  */
 export async function signUp(input: SignUpInput) {
-  if (
-    !input.id ||
-    !LOGIN_ID.test(input.id) ||
-    input.id.length > LOGIN_ID_MAX_LENGTH
-  ) {
+  const { id } = input;
+  if (!id || !LOGIN_ID.test(id) || id.length > LOGIN_ID_MAX_LENGTH) {
     throw new BadRequestError('BAD USERNAME');
   }
   if (!input.password || input.password.length < PASSWORD_MIN_LENGTH) {
@@ -164,7 +167,8 @@ export async function signUp(input: SignUpInput) {
   if (input.password !== input.passwordCf) {
     throw new BadRequestError('BAD PASSWORD CONFIRM');
   }
-  await assertLoginIdFree(input.id);
+  const email = parseEmail(input.email);
+  await assertLoginIdFree(id);
 
   const generation = generationOf(input.aaaNum);
   const nickname =
@@ -175,20 +179,28 @@ export async function signUp(input: SignUpInput) {
     throw new BadRequestError('username is too long');
   }
 
-  await users.create({
-    user_uuid: randomUUID(),
-    id: input.id,
-    password: await bcrypt.hash(input.password, HASH_ROUNDS),
-    username: input.username,
-    nickname,
-    aaa_no: generation ? input.aaaNum : null,
-    col_no: input.schoolNum,
-    major: input.major,
-    email: input.email,
-    mobile: encrypt(input.mobile),
-    introduction: input.introduction,
-    privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
-    grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
-    level: 0,
+  const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
+  await withTransaction(async (transaction) => {
+    await claimVerifiedEmail(email, input.emailToken, transaction);
+    await users.create(
+      {
+        user_uuid: randomUUID(),
+        id,
+        password: passwordHash,
+        username: input.username,
+        nickname,
+        aaa_no: generation ? input.aaaNum : null,
+        col_no: input.schoolNum,
+        major: input.major,
+        email: encrypt(email),
+        email_hash: hashEmail(email),
+        mobile: encrypt(input.mobile),
+        introduction: input.introduction,
+        privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
+        grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
+        level: 0,
+      },
+      transaction,
+    );
   });
 }

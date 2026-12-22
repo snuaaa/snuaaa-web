@@ -10,7 +10,7 @@ import { SignupFlow, type SignedUp } from '~/components/Auth/SignupFlow';
 import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
 import { AAA_NO_PATTERN, nicknameFor } from '~/components/Auth/signupRules';
 import useSignUp from '~/hooks/useSignUp';
-import AuthService from '~/services/AuthService';
+import AuthService, { SIGNUP_ERRORS } from '~/services/AuthService';
 
 type Step = 'guide' | 'account' | 'info';
 const STEPS: { key: Step; name: string }[] = [
@@ -23,6 +23,7 @@ const emptyAccount: AccountValues = { id: '', password: '', passwordCf: '' };
 const emptyInfo: MemberInfoValues = {
   username: '',
   email: '',
+  emailToken: '',
   mobile: '',
   schoolNum: '',
   major: '',
@@ -37,6 +38,13 @@ const emptyInfo: MemberInfoValues = {
 async function failure(err: unknown, id: string) {
   if (isAxiosError(err) && !err.response) {
     return '가입하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }
+  const code = isAxiosError(err) ? err.response?.data?.code : undefined;
+  if (code === SIGNUP_ERRORS.emailTaken) {
+    return '이 이메일로 가입한 회원이 이미 있어요. 로그인 화면의 계정 찾기로 아이디를 확인해 주세요.';
+  }
+  if (code === SIGNUP_ERRORS.emailNotVerified) {
+    return '이메일 인증이 만료됐어요. 다시 인증해 주세요.';
   }
   try {
     await AuthService.duplicateCheck({ check_id: id });
@@ -75,7 +83,16 @@ function SignUpMember() {
         return true;
       },
       account,
-      (err) => failure(err, account.id),
+      (err) => {
+        // The token is no use any more: ask to verify again.
+        if (
+          isAxiosError(err) &&
+          err.response?.data?.code === SIGNUP_ERRORS.emailNotVerified
+        ) {
+          setInfo((prev) => ({ ...prev, emailToken: '' }));
+        }
+        return failure(err, account.id);
+      },
     );
     if (result) {
       setDone({
