@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { SendEmailCommand } from '@aws-sdk/client-ses';
 import { api } from './helpers/request';
 import { sesMock } from './helpers/aws';
-import { createUser } from './helpers/factories';
-import { ageEmailCodes, emailCodeRows, softDeleteUser } from './helpers/db';
+import { createUser, verifyEmail } from './helpers/factories';
+import {
+  ageEmailCodes,
+  countUsers,
+  emailCodeRows,
+  softDeleteUser,
+} from './helpers/db';
 
 /*
- * 이메일 인증 on signup: a code mailed to the email, and the token the right
- * code gives.
+ * 이메일 인증 on signup: a code mailed to the email, the token the right code
+ * gives, and the signup that uses the token up.
  */
 
 const EMAIL = 'hong@example.com';
@@ -17,6 +22,21 @@ const sendCode = (email = EMAIL) =>
 
 const verify = (code: string, email = EMAIL) =>
   api().post('/api/auth/signup/email/verify').send({ email, code });
+
+let sequence = 0;
+const signUp = (emailToken?: string, email = EMAIL) => {
+  sequence += 1;
+  return api()
+    .post('/api/auth/signup/')
+    .send({
+      id: `mail${sequence}`,
+      password: 'secret1234',
+      passwordCf: 'secret1234',
+      username: '홍길동',
+      email,
+      emailToken,
+    });
+};
 
 /** The code in the last mail. */
 function mailedCode() {
@@ -31,7 +51,7 @@ const wrongFor = (code: string) => (code === '000000' ? '000001' : '000000');
 const sentCount = () => sesMock.commandCalls(SendEmailCommand).length;
 
 describe('POST /api/auth/signup/email/code', () => {
-  it('mails a code that verifies the email', async () => {
+  it('mails a code that verifies the email for a signup', async () => {
     const sent = await sendCode();
 
     expect(sent.status).toBe(200);
@@ -46,6 +66,7 @@ describe('POST /api/auth/signup/email/code', () => {
       success: true,
       emailToken: expect.any(String),
     });
+    expect((await signUp(verified.body.emailToken)).status).toBe(200);
   });
 
   it('stores neither the email nor the code nor the token', async () => {
@@ -193,14 +214,55 @@ describe('POST /api/auth/signup/email/verify', () => {
 
     expect((await verify(mailedCode())).status).toBe(200);
   });
+});
 
-  it('does not give a token that passes as a login', async () => {
-    await sendCode();
-    const { body } = await verify(mailedCode());
+describe('POST /api/auth/signup with a verified email', () => {
+  it.each([
+    ['no token', async () => undefined],
+    ['an unknown token', async () => 'x'.repeat(43)],
+    ["another email's token", () => verifyEmail('kim@example.com')],
+    [
+      'a token from over a day ago',
+      () => verifyEmail(EMAIL, new Date(Date.now() - 25 * 60 * 60 * 1000)),
+    ],
+  ])('answers 400 (2008) for %s', async (_case, tokenOf) => {
+    const response = await signUp(await tokenOf());
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      message: 'email is not verified',
+      code: 2008,
+    });
+    expect(await countUsers()).toBe(0);
+  });
+
+  it('answers 409 when a member took the email since', async () => {
+    const token = await verifyEmail(EMAIL);
+    await createUser({ email: EMAIL });
+
+    const response = await signUp(token);
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe(2004);
+  });
+
+  it('creates one account when the same email signs up twice at once', async () => {
+    const tokens = [await verifyEmail(EMAIL), await verifyEmail(EMAIL)];
+
+    const responses = await Promise.all(tokens.map((token) => signUp(token)));
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 409,
+    ]);
+    expect(await countUsers()).toBe(1);
+  });
+
+  it('does not take the token as a login', async () => {
+    const token = await verifyEmail(EMAIL);
 
     const response = await api()
       .get('/api/auth/check')
-      .set('Authorization', `Bearer ${body.emailToken}`);
+      .set('Authorization', `Bearer ${token}`);
 
     expect(response.status).toBe(401);
   });

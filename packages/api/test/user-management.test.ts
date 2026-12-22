@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
-import { bearer, createUser, type User } from './helpers/factories';
+import {
+  bearer,
+  createUser,
+  verifyEmail,
+  type User,
+} from './helpers/factories';
 import {
   encryptPlainEmails,
   encryptPlainMobiles,
@@ -629,6 +634,8 @@ describe('GET /api/user/:user_uuid/contact', () => {
       password: 'secret12',
       passwordCf: 'secret12',
       username: '홍길동',
+      email: 'hong@example.com',
+      emailToken: await verifyEmail('hong@example.com'),
       mobile: '010-1234-5678',
       agreePrivacy: 'true',
     };
