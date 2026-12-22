@@ -88,8 +88,49 @@ describe('PATCH /api/user', () => {
     expect(own.body.userInfo.email).toBe('hong@example.com');
   });
 
-  it('clears the hash with the email', async () => {
+  it("answers 409 for another member's email, whatever its case, and saves nothing", async () => {
+    await createUser({ email: 'hong@example.com' });
+    const user = await createUser({ grade: 8 });
+    const before = await profileOf(user);
+
+    const response = await edit(user, {
+      ...PROFILE,
+      email: 'Hong@Example.com',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      message: 'email is taken',
+      code: 2004,
+    });
+    expect(await profileOf(user)).toEqual(before);
+  });
+
+  it('saves the other fields of a member whose email was already shared', async () => {
+    await createUser({ email: 'hong@example.com' });
+    const user = await createUser({ grade: 8, email: 'hong@example.com' });
+
+    const response = await edit(user, PROFILE);
+
+    expect(response.status).toBe(200);
+    expect(await profileOf(user)).toMatchObject({ major: 'Physics' });
+  });
+
+  it('gives an email to only one of two members who take it at once', async () => {
+    const users = [await createUser(), await createUser()];
+
+    const responses = await Promise.all(
+      users.map((user) => edit(user, { email: 'new@example.com' })),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 409,
+    ]);
+  });
+
+  it('frees the email it clears', async () => {
     const user = await createUser({ email: 'hong@example.com' });
+    const other = await createUser();
 
     await edit(user, { email: null });
 
@@ -97,6 +138,7 @@ describe('PATCH /api/user', () => {
       email: null,
       email_hash: null,
     });
+    expect((await edit(other, { email: 'hong@example.com' })).status).toBe(200);
   });
 
   it('keeps an empty mobile number empty', async () => {

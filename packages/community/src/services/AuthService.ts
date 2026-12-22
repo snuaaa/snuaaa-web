@@ -38,8 +38,8 @@ export interface FreshmanMember {
   grade: number;
 }
 
-/** Codes `POST auth/signup/freshman` answers with, besides a field's 400. */
-export const FRESHMAN_SIGNUP_ERRORS = {
+/** Codes the signups answer with, besides a field's 400. */
+export const SIGNUP_ERRORS = {
   closed: 2001,
   wrongCode: 2002,
   idTaken: 2003,

@@ -12,6 +12,9 @@ import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import type { Actor } from './types';
 
+/** A member already has the email. */
+export const EMAIL_TAKEN_CODE = 2004;
+
 /** Grades a member can hold. There is no grade 2; 1 is the most privileged. */
 export const USER_GRADES = [1, 3, 4, 5, 6, 7, 8, 9] as const;
 
@@ -63,6 +66,22 @@ function nicknameOf(clubNumber: string | null | undefined, name: string) {
   return (generationOf(clubNumber) ?? '') + name;
 }
 
+/**
+ * Throws 409 (code 2004) when a member other than `exceptUserId` has the
+ * email. Holds the email until the transaction ends, so two requests can't
+ * both find it free and both take it.
+ */
+export async function assertEmailFree(
+  emailHash: string,
+  exceptUserId: number | undefined,
+  transaction: Transaction,
+) {
+  await users.lockEmail(emailHash, transaction);
+  if (await users.isEmailTaken(emailHash, exceptUserId, transaction)) {
+    throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
+  }
+}
+
 export type ProfileInput = Omit<
   users.ProfileFields,
   'nickname' | 'grade' | 'email_hash'
@@ -72,7 +91,9 @@ export type ProfileInput = Omit<
  * Saves the actor's own profile; fields left `undefined` stay. The nickname
  * follows the name and the club number. A new member (grade 9) who gives
  * any club number becomes a member (grade 8); other grades stay. Throws 404
- * when the actor left, and 400 when the nickname would be too long.
+ * when the actor left, 400 when the nickname would be too long, and 409
+ * (code 2004) for an email another member has. An unchanged email is always
+ * fine, since members from before that check may share one.
  */
 export async function updateMyProfile(actor: Actor, input: ProfileInput) {
   const current = await users.findGrade(actor._id);
@@ -101,6 +122,12 @@ export async function updateMyProfile(actor: Actor, input: ProfileInput) {
         ? hashEmail(input.email)
         : null;
   await withTransaction(async (transaction) => {
+    if (
+      emailHash &&
+      emailHash !== (await users.findEmailHash(actor._id, transaction))
+    ) {
+      await assertEmailFree(emailHash, actor._id, transaction);
+    }
     await users.updateProfile(
       actor._id,
       {

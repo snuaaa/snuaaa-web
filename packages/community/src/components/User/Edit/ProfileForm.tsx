@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { isAxiosError } from 'axios';
 import { Link } from '@tanstack/react-router';
 import { Camera, ChevronRight, Loader2 } from 'lucide-react';
 
@@ -17,6 +18,7 @@ import {
   useUpdateMyUserInfo,
 } from '~/hooks/queries/useUserQueries';
 import { cn } from '~/lib/utils';
+import { SIGNUP_ERRORS } from '~/services/AuthService';
 import { User } from '~/services/types';
 import UploadService from '~/services/UploadService';
 import { UpdateUserInfoRequest } from '~/services/UserService';
@@ -104,7 +106,7 @@ function Form({ user }: { user: User }) {
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const errors = validate(values);
   const valid = Object.values(errors).every((error) => !error);
@@ -132,14 +134,19 @@ function Form({ user }: { user: User }) {
     e.preventDefault();
     setTouched(true);
     if (!valid || saving || uploading) return;
-    setSaveError(false);
+    setSaveError(null);
     try {
       // profile_path goes back as it was, so it isn't cleared.
       await updateUser({ ...values, profile_path: user.profile_path });
       toast.show('프로필을 저장했어요');
     } catch (err) {
       console.error(err);
-      setSaveError(true);
+      setSaveError(
+        isAxiosError(err) &&
+          err.response?.data?.code === SIGNUP_ERRORS.emailTaken
+          ? '다른 회원이 쓰고 있는 이메일이에요. 다른 이메일을 입력해 주세요.'
+          : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
     }
   };
 
@@ -174,7 +181,7 @@ function Form({ user }: { user: User }) {
             role="alert"
             className="mx-4 mt-2 rounded-md bg-danger-soft px-3.5 py-2.5 text-label font-normal text-danger md:mx-0 md:mt-0"
           >
-            저장하지 못했어요. 잠시 후 다시 시도해 주세요.
+            {saveError}
           </p>
         )}
 

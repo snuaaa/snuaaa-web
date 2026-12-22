@@ -734,17 +734,46 @@ export async function maxClubNumberSequence(
   return Number(row?.max ?? 0);
 }
 
-/** Whether a (not deleted) member has the email with the hash. */
+/** Whether a (not deleted) member, other than `exceptUserId`, has the email. */
 export async function isEmailTaken(
   emailHash: string,
+  exceptUserId?: number,
   executor: Executor = database,
 ) {
   const [row] = await executor
     .select({ user_id: user.user_id })
     .from(user)
-    .where(and(eq(user.email_hash, emailHash), isNull(user.deleted_at)))
+    .where(
+      and(
+        eq(user.email_hash, emailHash),
+        exceptUserId === undefined ? undefined : ne(user.user_id, exceptUserId),
+        isNull(user.deleted_at),
+      ),
+    )
     .limit(1);
   return row !== undefined;
+}
+
+/** The hash of the user's email, or null when they have none. */
+export async function findEmailHash(
+  userId: number,
+  executor: Executor = database,
+) {
+  const [row] = await executor
+    .select({ email_hash: user.email_hash })
+    .from(user)
+    .where(eq(user.user_id, userId));
+  return row?.email_hash ?? null;
+}
+
+/**
+ * Takes a transaction-level lock on the email, so two requests can't both
+ * find it free and both take it.
+ */
+export async function lockEmail(emailHash: string, executor: Executor) {
+  await executor.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`tb_user.email:${emailHash}`}))`,
+  );
 }
 
 export type NewUser = Omit<

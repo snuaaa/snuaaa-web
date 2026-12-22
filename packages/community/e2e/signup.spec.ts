@@ -93,3 +93,37 @@ test('세션 확인이 실패해도 회원가입 페이지는 열린다', async 
 
   await expect(page.getByRole('link', { name: /신입생 가입/ })).toBeVisible();
 });
+
+test('이미 가입한 이메일이면 계정 찾기를 안내한다', async ({ page }) => {
+  await page.route(`${API_ORIGIN}/api/auth/signup/**`, (route) =>
+    route.request().url().includes('dupcheck')
+      ? route.fulfill({ status: 200, json: { success: true } })
+      : route.fulfill({
+          status: 409,
+          json: {
+            success: false,
+            error: 'CONFLICT',
+            message: 'email is taken',
+            code: 2004,
+          },
+        }),
+  );
+  const textbox = (name: string) =>
+    page.getByRole('textbox', { name, exact: true });
+
+  await page.goto('/auth/signup/member');
+  await page.getByLabel('위 내용에 동의해요').check();
+  await page.getByRole('button', { name: '동의하고 다음' }).click();
+  await textbox('아이디').fill('newbie');
+  await textbox('비밀번호').fill('secret1234');
+  await textbox('비밀번호 확인').fill('secret1234');
+  await page.getByRole('button', { name: '다음' }).click();
+  await textbox('이름').fill('홍길동');
+  await textbox('이메일').fill('taken@example.com');
+  await textbox('휴대폰').fill('010-1234-5678');
+  await page.getByRole('button', { name: '가입하기' }).click();
+
+  await expect(
+    page.getByText('이 이메일로 가입한 회원이 이미 있어요'),
+  ).toBeVisible();
+});

@@ -10,7 +10,7 @@ import { SignupFlow, type SignedUp } from '~/components/Auth/SignupFlow';
 import { AccountStep, type AccountValues } from '~/components/Auth/SignupSteps';
 import { AAA_NO_PATTERN, nicknameFor } from '~/components/Auth/signupRules';
 import useSignUp from '~/hooks/useSignUp';
-import AuthService from '~/services/AuthService';
+import AuthService, { SIGNUP_ERRORS } from '~/services/AuthService';
 
 type Step = 'guide' | 'account' | 'info';
 const STEPS: { key: Step; name: string }[] = [
@@ -37,6 +37,12 @@ const emptyInfo: MemberInfoValues = {
 async function failure(err: unknown, id: string) {
   if (isAxiosError(err) && !err.response) {
     return '가입하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }
+  if (
+    isAxiosError(err) &&
+    err.response?.data?.code === SIGNUP_ERRORS.emailTaken
+  ) {
+    return '이 이메일로 가입한 회원이 이미 있어요. 로그인 화면의 계정 찾기로 아이디를 확인해 주세요.';
   }
   try {
     await AuthService.duplicateCheck({ check_id: id });
