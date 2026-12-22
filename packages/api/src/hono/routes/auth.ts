@@ -43,6 +43,8 @@ const signUpFields = z.object({
   schoolNum: text(8),
   major: text(32),
   email: text(64),
+  /** The token `/signup/email/verify` answered for the email. */
+  emailToken: text(64),
   mobile: text(16),
   introduction: text(),
   /** 'true' when the member agreed that 임원진 may read their mobile. */
@@ -55,6 +57,8 @@ const freshmanSignupBody = z.object({
   entranceYear: z.string().default(''),
   major: z.string().default(''),
   emailId: z.string().default(''),
+  /** The token `/signup/email/verify` answered for the SNU email. */
+  emailToken: z.string().max(64).default(''),
   mobile: z.string().default(''),
   id: z.string().default(''),
   password: z.string().default(''),

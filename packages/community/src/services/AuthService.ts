@@ -10,6 +10,8 @@ export interface SingUpRequest {
   schoolNum: string;
   major: string;
   email: string;
+  /** What `verifyEmailCode` answered for the email. */
+  emailToken: string;
   mobile: string;
   /** 'true' once the member agreed to 개인정보 수집·이용. */
   agreePrivacy: 'true' | 'false';
@@ -23,6 +25,8 @@ export interface FreshmanSignupRequest {
   major: string;
   /** The part of the SNU email before `@snu.ac.kr`. */
   emailId: string;
+  /** What `verifyEmailCode` answered for the SNU email. */
+  emailToken: string;
   mobile: string;
   id: string;
   password: string;
@@ -38,13 +42,23 @@ export interface FreshmanMember {
   grade: number;
 }
 
-/** Codes the signups answer with, besides a field's 400. */
+/** Codes the signups and the email check answer with, besides a field's 400. */
 export const SIGNUP_ERRORS = {
   closed: 2001,
   wrongCode: 2002,
   idTaken: 2003,
   emailTaken: 2004,
+  emailCodeLimit: 2005,
+  wrongEmailCode: 2006,
+  emailCodeExpired: 2007,
+  emailNotVerified: 2008,
 } as const;
+
+export interface VerifyEmailCodeRequest {
+  email: string;
+  /** The 6 digits from the mail. */
+  code: string;
+}
 
 export interface DuplicateCheckRequest {
   check_id: string;
@@ -89,6 +103,16 @@ const AuthService = {
 
   signUpFreshman: function (data: FreshmanSignupRequest) {
     return API.post<{ member: FreshmanMember }>('auth/signup/freshman', data);
+  },
+
+  /** Mails a code to check that the email is theirs. */
+  sendEmailCode: function (data: { email: string }) {
+    return API.post('auth/signup/email/code', data);
+  },
+
+  /** Answers the token a signup sends with the verified email. */
+  verifyEmailCode: function (data: VerifyEmailCodeRequest) {
+    return API.post<{ emailToken: string }>('auth/signup/email/verify', data);
   },
 
   duplicateCheck: function (data: DuplicateCheckRequest) {

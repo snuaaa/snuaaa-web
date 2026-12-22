@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
+import { mockEmailVerification, verifyEmail } from './email';
 import type { Page } from '@playwright/test';
 import { CLUB_ACCOUNT_NUMBER, CLUB_BANK } from '../src/constants/signup';
 
@@ -9,6 +10,7 @@ const textbox = (page: Page, name: string) =>
 /** Answers the freshman signup endpoints, which run without a token. */
 async function mockFreshmanSignup(page: Page) {
   const signups: Record<string, unknown>[] = [];
+  await mockEmailVerification(page);
   await page.route(`${API_ORIGIN}/api/auth/signup/dupcheck`, (route) =>
     route.fulfill({ status: 200, json: { success: true } }),
   );
@@ -62,6 +64,7 @@ async function fillUpToFee(page: Page) {
   await textbox(page, '입학년도').fill('2026');
   await textbox(page, '학과').fill('물리천문학부');
   await textbox(page, 'SNU 메일').fill('hong');
+  await verifyEmail(page, 'hong@snu.ac.kr');
   await textbox(page, '휴대폰').fill('010-1234-5678');
   // No profile photo or introduction here: 프로필 asks for them later.
   await expect(page.getByLabel('프로필 사진 선택')).toHaveCount(0);
@@ -105,6 +108,7 @@ test('신입생 가입은 회비 안내 뒤 정회원이 코드를 넣어야 끝
     entranceYear: '2026',
     major: '물리천문학부',
     emailId: 'hong',
+    emailToken: 'token-hong@snu.ac.kr',
     mobile: '010-1234-5678',
     id: 'newbie',
     password: 'secret1234',
