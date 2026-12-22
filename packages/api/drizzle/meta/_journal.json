@@ -57,6 +57,13 @@
       "when": 1797908324983,
       "tag": "0007_encrypt_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797908588337,
+      "tag": "0008_add_email_verification",
+      "breakpoints": true
     }
   ]
 }

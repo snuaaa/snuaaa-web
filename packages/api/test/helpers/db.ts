@@ -558,3 +558,17 @@ export async function clearEmailHash(user: Pick<User, 'user_id'>) {
     user.user_id,
   ]);
 }
+
+/** Moves every mailed code back in time, as if it was sent earlier. */
+export async function ageEmailCodes(minutes: number) {
+  await query(
+    `UPDATE tb_email_verification
+        SET created_at = created_at - $1 * interval '1 minute'`,
+    [minutes],
+  );
+}
+
+/** Every mailed code's row (`tb_email_verification`), oldest first. */
+export async function emailCodeRows() {
+  return query('SELECT * FROM tb_email_verification ORDER BY id');
+}

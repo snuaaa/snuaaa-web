@@ -104,6 +104,8 @@ const PUBLIC_ENDPOINTS = [
   'POST /api/auth/signup',
   'POST /api/auth/signup/dupcheck',
   'POST /api/auth/signup/freshman',
+  'POST /api/auth/signup/email/code',
+  'POST /api/auth/signup/email/verify',
   'POST /api/userinfo/find/id',
   'POST /api/userinfo/find/pw',
   // Photos of a public photo board are shown before login.
