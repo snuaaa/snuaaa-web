@@ -49,8 +49,11 @@ jobs:
       id-token: write
     env:
       ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
-      SENTRY_CONTEXT_DIR: ${{ runner.temp }}/sentry
     steps:
+      # job 단위 env에서는 runner 컨텍스트를 쓸 수 없어서(workflow 파일 전체가 무효가 됨) 여기서 정한다.
+      - name: Set Sentry context dir
+        run: echo "SENTRY_CONTEXT_DIR=$RUNNER_TEMP/sentry" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v4
         with:
           ref: main
