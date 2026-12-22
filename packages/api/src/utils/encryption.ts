@@ -1,16 +1,25 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+} from 'crypto';
 
 /*
- * Reversible encryption of personal data at rest (a member's mobile number),
- * with AES-256-GCM. The key is `PII_ENCRYPTION_KEY`: 32 random bytes in
+ * Reversible encryption of personal data at rest (a member's mobile number
+ * and email), with AES-256-GCM. The key is `PII_ENCRYPTION_KEY`: 32 random bytes in
  * base64 (`openssl rand -base64 32`). Losing it loses every encrypted
  * value, so keep a copy outside the server.
  *
  * A stored value is `v1:<iv>:<tag>:<ciphertext>`, each part base64. The
  * version names the key, so a new key can be added as `v2` and the old rows
  * re-encrypted later. A value without the prefix is legacy plain text,
- * stored before encryption; `encryptPlainMobiles` (db/encryptMobiles.ts)
- * encrypts those on startup.
+ * stored before encryption; `encryptPlainMobiles` and
+ * `encryptPlainEmails` (db/encryptContacts.ts) encrypt those on startup.
+ *
+ * An encrypted value can't be searched, so an email also gets a keyed hash
+ * (`hashEmail`). Its key comes from the same `PII_ENCRYPTION_KEY`.
  */
 
 const ALGORITHM = 'aes-256-gcm';
@@ -76,4 +85,18 @@ export function decrypt<T extends string | null | undefined>(stored: T): T {
     decipher.update(Buffer.from(ciphertext, 'base64')),
     decipher.final(),
   ]).toString('utf8') as T;
+}
+
+/** HMAC-SHA256 in hex, with a key of its own for each purpose. */
+function keyedHash(purpose: string, text: string) {
+  const purposeKey = Buffer.from(hkdfSync('sha256', key(), '', purpose, 32));
+  return createHmac('sha256', purposeKey).update(text).digest('hex');
+}
+
+/**
+ * A hash of the email that is the same whatever its case, to find a member
+ * by email. Without the key nobody can check guesses against it.
+ */
+export function hashEmail(email: string) {
+  return keyedHash('email', email.trim().toLowerCase());
 }

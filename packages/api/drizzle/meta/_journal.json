@@ -50,6 +50,13 @@
       "when": 1796305524046,
       "tag": "0006_add_contact_view_log",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797908324983,
+      "tag": "0007_encrypt_emails",
+      "breakpoints": true
     }
   ]
 }

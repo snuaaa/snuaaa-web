@@ -243,6 +243,7 @@ export type ProfileFields = Partial<
     | 'col_no'
     | 'major'
     | 'email'
+    | 'email_hash'
     | 'mobile'
     | 'introduction'
     | 'grade'
@@ -514,7 +515,12 @@ export async function softDelete(
 ) {
   await executor
     .update(user)
-    .set({ deleted_at: new Date(), mobile: null, email: null })
+    .set({
+      deleted_at: new Date(),
+      mobile: null,
+      email: null,
+      email_hash: null,
+    })
     .where(and(eq(user.user_id, userId), isNull(user.deleted_at)));
 }
 
@@ -575,10 +581,42 @@ export async function replaceMobile(
     .where(and(eq(user.user_id, userId), eq(user.mobile, from)));
 }
 
+/** Up to `limit` emails still stored as plain text. */
+export async function listPlainEmails(
+  limit: number,
+  executor: Executor = database,
+) {
+  return executor
+    .select({ user_id: user.user_id, email: user.email })
+    .from(user)
+    .where(
+      and(
+        isNotNull(user.email),
+        ne(user.email, ''),
+        sql`${user.email} NOT LIKE 'v1:%'`,
+      ),
+    )
+    .orderBy(asc(user.user_id))
+    .limit(limit);
+}
+
+/** Replaces the stored email, unless it changed since it was read. */
+export async function replaceEmail(
+  userId: number,
+  from: string,
+  to: { email: string; email_hash: string },
+  executor: Executor = database,
+) {
+  await executor
+    .update(user)
+    .set(to)
+    .where(and(eq(user.user_id, userId), eq(user.email, from)));
+}
+
 /** The login ids of the (not deleted) members with the name and email. */
 export async function listLoginIdsByNameAndEmail(
   name: string,
-  email: string,
+  emailHash: string,
   executor: Executor = database,
 ) {
   const rows = await executor
@@ -587,7 +625,7 @@ export async function listLoginIdsByNameAndEmail(
     .where(
       and(
         eq(user.username, name),
-        eq(user.email, email),
+        eq(user.email_hash, emailHash),
         isNull(user.deleted_at),
       ),
     )
@@ -696,17 +734,15 @@ export async function maxClubNumberSequence(
   return Number(row?.max ?? 0);
 }
 
-/** Whether a (not deleted) member has the email, ignoring case. */
+/** Whether a (not deleted) member has the email with the hash. */
 export async function isEmailTaken(
-  email: string,
+  emailHash: string,
   executor: Executor = database,
 ) {
   const [row] = await executor
     .select({ user_id: user.user_id })
     .from(user)
-    .where(
-      and(sql`lower(${user.email}) = lower(${email})`, isNull(user.deleted_at)),
-    )
+    .where(and(eq(user.email_hash, emailHash), isNull(user.deleted_at)))
     .limit(1);
   return row !== undefined;
 }

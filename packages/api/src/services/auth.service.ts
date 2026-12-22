@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
-import { encrypt } from '../utils/encryption';
+import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
 import {
   MEMBER_GRADE,
@@ -92,7 +92,7 @@ export async function logIn(
   await recordLogin(member.user_id, member.login_at);
   const { password: _password, ...userInfo } = member;
   return {
-    userInfo,
+    userInfo: { ...userInfo, email: decrypt(userInfo.email) },
     autoLogin,
     token: await tokenFor(member, autoLogin),
   };
@@ -113,7 +113,7 @@ export async function checkSession(actor: JWTPayload) {
   }
   await recordLogin(member.user_id, member.login_at);
   return {
-    userInfo: member,
+    userInfo: { ...member, email: decrypt(member.email) },
     autoLogin: actor.autoLogin,
     token: await tokenFor(member, actor.autoLogin),
   };
@@ -184,7 +184,8 @@ export async function signUp(input: SignUpInput) {
     aaa_no: generation ? input.aaaNum : null,
     col_no: input.schoolNum,
     major: input.major,
-    email: input.email,
+    email: encrypt(input.email),
+    email_hash: input.email ? hashEmail(input.email) : null,
     mobile: encrypt(input.mobile),
     introduction: input.introduction,
     privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,

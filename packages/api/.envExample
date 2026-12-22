@@ -3,9 +3,9 @@ PORT=8080
 
 JWT_SECRET=ANYTHING_YOU_WANT
 
-# Encrypts members' mobile numbers at rest (required; the server won't start
+# Encrypts members' mobile numbers and emails at rest (required; the server won't start
 # without it). 32 random bytes in base64: `openssl rand -base64 32`.
-# Keep a copy outside the server: losing it loses every encrypted number.
+# Keep a copy outside the server: losing it loses every encrypted value.
 PII_ENCRYPTION_KEY=
 
 # 신입생 가입 (/auth/signup/freshman). 신입생 가입 is closed while FRESHMAN_SIGNUP_CODE is empty.

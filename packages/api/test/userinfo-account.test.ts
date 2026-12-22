@@ -83,6 +83,7 @@ describe('PATCH /api/userinfo/password', () => {
     expect(await storedContactOf(user)).toMatchObject({
       mobile: null,
       email: null,
+      email_hash: null,
     });
     expect(await storedContactOf(other)).toMatchObject({
       mobile: '010-0000-0000',

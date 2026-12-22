@@ -9,7 +9,7 @@ import {
 import * as contactViews from '../repositories/contactViewLog.repository';
 import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
-import { decrypt, encrypt } from '../utils/encryption';
+import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import type { Actor } from './types';
 
 /** Grades a member can hold. There is no grade 2; 1 is the most privileged. */
@@ -63,7 +63,10 @@ function nicknameOf(clubNumber: string | null | undefined, name: string) {
   return (generationOf(clubNumber) ?? '') + name;
 }
 
-export type ProfileInput = Omit<users.ProfileFields, 'nickname' | 'grade'>;
+export type ProfileInput = Omit<
+  users.ProfileFields,
+  'nickname' | 'grade' | 'email_hash'
+>;
 
 /**
  * Saves the actor's own profile; fields left `undefined` stay. The nickname
@@ -90,10 +93,24 @@ export async function updateMyProfile(actor: Actor, input: ProfileInput) {
       : input.aaa_no
         ? MEMBER_GRADE
         : NEW_MEMBER_GRADE;
+  // Undefined leaves the hash as it is, like the email.
+  const emailHash =
+    input.email === undefined
+      ? undefined
+      : input.email
+        ? hashEmail(input.email)
+        : null;
   await withTransaction(async (transaction) => {
     await users.updateProfile(
       actor._id,
-      { ...input, mobile: encrypt(input.mobile), nickname, grade },
+      {
+        ...input,
+        email: encrypt(input.email),
+        email_hash: emailHash,
+        mobile: encrypt(input.mobile),
+        nickname,
+        grade,
+      },
       transaction,
     );
     if (grade !== current.grade) {
@@ -299,7 +316,11 @@ export async function retrieveMyInfo(actor: Actor) {
   if (!info) {
     throw new NotFoundError('id is not correct');
   }
-  return { ...info, mobile: decrypt(info.mobile) };
+  return {
+    ...info,
+    email: decrypt(info.email),
+    mobile: decrypt(info.mobile),
+  };
 }
 
 /** Another member's profile, or null for an unknown member. */

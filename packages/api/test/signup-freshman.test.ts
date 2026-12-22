@@ -57,7 +57,7 @@ describe('POST /api/auth/signup/freshman', () => {
       aaa_no: `${YY}AAA-001`,
       col_no: YY,
       major: '물리천문학부',
-      email: `${form.emailId}@snu.ac.kr`,
+      email: expect.stringMatching(/^v1:/),
       mobile: expect.stringMatching(/^v1:/),
       grade: 8,
       level: 0,
@@ -71,6 +71,7 @@ describe('POST /api/auth/signup/freshman', () => {
       .get('/api/userinfo')
       .set('Authorization', `Bearer ${login.body.token}`);
     expect(own.body.userInfo.mobile).toBe('010-1234-5678');
+    expect(own.body.userInfo.email).toBe(`${form.emailId}@snu.ac.kr`);
   });
 
   it('continues after the largest number of the year, left members and both forms included', async () => {
