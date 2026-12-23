@@ -4,7 +4,11 @@ import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { encrypt, hashEmail } from '../utils/encryption';
-import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
+import {
+  assertEmailFree,
+  MEMBER_GRADE,
+  NICKNAME_MAX_LENGTH,
+} from './user.service';
 
 /*
  * 신입생 가입 (`/auth/signup/freshman`): a freshman fills in the form, pays the fee to
@@ -24,8 +28,6 @@ export const FRESHMAN_SIGNUP_CLOSED_CODE = 2001;
 export const WRONG_SIGNUP_CODE = 2002;
 /** The login id is taken. */
 export const LOGIN_ID_TAKEN_CODE = 2003;
-/** A member already has the email. */
-export const EMAIL_TAKEN_CODE = 2004;
 
 export const SNU_EMAIL_DOMAIN = 'snu.ac.kr';
 
@@ -140,9 +142,7 @@ export async function signUpFreshman(
     if (await users.isLoginIdTaken(input.id, transaction)) {
       throw new ConflictError('id is taken', { code: LOGIN_ID_TAKEN_CODE });
     }
-    if (await users.isEmailTaken(emailHash, transaction)) {
-      throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
-    }
+    await assertEmailFree(emailHash, undefined, transaction);
     const sequence =
       (await users.maxClubNumberSequence(generation, transaction)) + 1;
     const aaaNo = `${generation}AAA-${String(sequence).padStart(3, '0')}`;

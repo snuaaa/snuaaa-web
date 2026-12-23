@@ -527,6 +527,34 @@ describe('POST /api/auth/signup', () => {
     });
     expect(reused.status).toBe(200);
   });
+
+  it("refuses a member's email with 409, whatever its case, but not of one who left", async () => {
+    await createUser({ email: 'taken@example.com' });
+    await softDeleteUser(await createUser({ email: 'hong@example.com' }));
+
+    const taken = await signUp(signupForm({ email: 'Taken@example.com' }));
+    const reused = await signUp(signupForm());
+
+    expect(taken.status).toBe(409);
+    expect(taken.body).toEqual({
+      success: false,
+      error: 'CONFLICT',
+      message: 'email is taken',
+      code: 2004,
+    });
+    expect(reused.status).toBe(200);
+  });
+
+  it('creates one account when an email signs up twice at once', async () => {
+    const responses = await Promise.all([
+      signUp(signupForm({ id: 'first' })),
+      signUp(signupForm({ id: 'second' })),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200, 409,
+    ]);
+  });
 });
 
 describe('POST /api/auth/signup after the move', () => {

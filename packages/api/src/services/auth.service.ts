@@ -6,6 +6,7 @@ import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
 import {
+  assertEmailFree,
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
   NICKNAME_MAX_LENGTH,
@@ -149,13 +150,11 @@ export type SignUpInput = {
  * Creates a member. A valid club number gives the nickname its generation
  * and grade 8; any other club number is dropped and the member starts at
  * grade 9. The web adds the profile photo once the member is signed in.
+ * Throws 409 when the login id or the email (code 2004) is taken.
  */
 export async function signUp(input: SignUpInput) {
-  if (
-    !input.id ||
-    !LOGIN_ID.test(input.id) ||
-    input.id.length > LOGIN_ID_MAX_LENGTH
-  ) {
+  const { id } = input;
+  if (!id || !LOGIN_ID.test(id) || id.length > LOGIN_ID_MAX_LENGTH) {
     throw new BadRequestError('BAD USERNAME');
   }
   if (!input.password || input.password.length < PASSWORD_MIN_LENGTH) {
@@ -164,7 +163,7 @@ export async function signUp(input: SignUpInput) {
   if (input.password !== input.passwordCf) {
     throw new BadRequestError('BAD PASSWORD CONFIRM');
   }
-  await assertLoginIdFree(input.id);
+  await assertLoginIdFree(id);
 
   const generation = generationOf(input.aaaNum);
   const nickname =
@@ -175,21 +174,31 @@ export async function signUp(input: SignUpInput) {
     throw new BadRequestError('username is too long');
   }
 
-  await users.create({
-    user_uuid: randomUUID(),
-    id: input.id,
-    password: await bcrypt.hash(input.password, HASH_ROUNDS),
-    username: input.username,
-    nickname,
-    aaa_no: generation ? input.aaaNum : null,
-    col_no: input.schoolNum,
-    major: input.major,
-    email: encrypt(input.email),
-    email_hash: input.email ? hashEmail(input.email) : null,
-    mobile: encrypt(input.mobile),
-    introduction: input.introduction,
-    privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
-    grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
-    level: 0,
+  const emailHash = input.email ? hashEmail(input.email) : null;
+  const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
+  await withTransaction(async (transaction) => {
+    if (emailHash) {
+      await assertEmailFree(emailHash, undefined, transaction);
+    }
+    await users.create(
+      {
+        user_uuid: randomUUID(),
+        id,
+        password: passwordHash,
+        username: input.username,
+        nickname,
+        aaa_no: generation ? input.aaaNum : null,
+        col_no: input.schoolNum,
+        major: input.major,
+        email: encrypt(input.email),
+        email_hash: emailHash,
+        mobile: encrypt(input.mobile),
+        introduction: input.introduction,
+        privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,
+        grade: generation ? MEMBER_GRADE : NEW_MEMBER_GRADE,
+        level: 0,
+      },
+      transaction,
+    );
   });
 }
