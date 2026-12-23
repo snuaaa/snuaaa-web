@@ -343,3 +343,17 @@ export const contactViewLog = pgTable('tb_contact_view_log', {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * The codes mailed on signup (`services/emailVerification.service.ts`), as
+ * hashes only. `token_hash` and `verified_at` are set by the right code.
+ */
+export const emailVerification = pgTable('tb_email_verification', {
+  id: serial('id').primaryKey(),
+  email_hash: varchar('email_hash', { length: 64 }).notNull(),
+  code_hash: varchar('code_hash', { length: 64 }).notNull(),
+  wrong_attempts: integer('wrong_attempts').notNull().default(0),
+  token_hash: varchar('token_hash', { length: 64 }),
+  verified_at: timestamp('verified_at', { withTimezone: true }),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+});

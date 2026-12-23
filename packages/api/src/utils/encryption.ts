@@ -100,3 +100,8 @@ function keyedHash(purpose: string, text: string) {
 export function hashEmail(email: string) {
   return keyedHash('email', email.trim().toLowerCase());
 }
+
+/** A hash of a signup code mailed to the email. */
+export function hashEmailCode(email: string, code: string) {
+  return keyedHash('email-code', `${email.trim().toLowerCase()}:${code}`);
+}
