@@ -4,7 +4,7 @@ import { createServer } from 'http';
 import * as Sentry from '@sentry/node';
 import app from './app';
 import { runMigrations } from './db/migrate';
-import { encryptPlainMobiles } from './db/encryptMobiles';
+import { encryptPlainEmails, encryptPlainMobiles } from './db/encryptContacts';
 import { assertEncryptionKey } from './utils/encryption';
 
 // [CONFIGURE SERVER PORT]
@@ -12,14 +12,15 @@ const port = process.env.PORT || 8080;
 
 // [RUN SERVER]
 // Check the encryption key and bring the DB up to date (schema, then the
-// mobile numbers still stored as plain text) before serving any request.
+// contact details still stored as plain text) before serving any request.
 Promise.resolve()
   .then(assertEncryptionKey)
   .then(runMigrations)
-  .then(encryptPlainMobiles)
-  .then((encrypted) => {
-    if (encrypted > 0) {
-      console.log(`Encrypted ${encrypted} plain mobile numbers`);
+  .then(async () => {
+    const mobiles = await encryptPlainMobiles();
+    const emails = await encryptPlainEmails();
+    if (mobiles + emails > 0) {
+      console.log(`Encrypted ${mobiles} plain mobiles, ${emails} plain emails`);
     }
     createServer(app).listen(port, () =>
       console.log(`Server listening on port ${port}`),

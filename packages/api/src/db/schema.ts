@@ -69,7 +69,10 @@ export const user = pgTable('tb_user', {
   nickname: varchar('nickname', { length: 16 }),
   col_no: varchar('col_no', { length: 8 }),
   major: varchar('major', { length: 32 }),
-  email: varchar('email', { length: 64 }),
+  /** Encrypted with `utils/encryption.ts`; legacy rows may be plain. */
+  email: varchar('email', { length: 512 }),
+  /** `hashEmail` of the email, to look it up. Never select it into a response. */
+  email_hash: varchar('email_hash', { length: 64 }),
   /** Encrypted with `utils/encryption.ts`; legacy rows may be plain. */
   mobile: varchar('mobile', { length: 255 }),
   introduction: text('introduction'),

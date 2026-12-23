@@ -3,7 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'crypto';
 import { withTransaction } from '../db/transaction';
 import { AuthorizationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
-import { encrypt } from '../utils/encryption';
+import { encrypt, hashEmail } from '../utils/encryption';
 import { MEMBER_GRADE, NICKNAME_MAX_LENGTH } from './user.service';
 
 /*
@@ -131,6 +131,7 @@ export async function signUpFreshman(
   if (nickname.length > NICKNAME_MAX_LENGTH) {
     throw new BadRequestError('name is not valid');
   }
+  const emailHash = hashEmail(fields.email);
   // Hash before the transaction: it is the slow part.
   const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
 
@@ -139,7 +140,7 @@ export async function signUpFreshman(
     if (await users.isLoginIdTaken(input.id, transaction)) {
       throw new ConflictError('id is taken', { code: LOGIN_ID_TAKEN_CODE });
     }
-    if (await users.isEmailTaken(fields.email, transaction)) {
+    if (await users.isEmailTaken(emailHash, transaction)) {
       throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
     }
     const sequence =
@@ -155,7 +156,8 @@ export async function signUpFreshman(
         aaa_no: aaaNo,
         col_no: fields.colNo,
         major: fields.major,
-        email: fields.email,
+        email: encrypt(fields.email),
+        email_hash: emailHash,
         mobile: encrypt(fields.mobile),
         privacy_agreed_at: now,
         grade: MEMBER_GRADE,

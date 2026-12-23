@@ -3,6 +3,7 @@ import cryptoRandomString from 'crypto-random-string';
 import { withTransaction } from '../db/transaction';
 import { BadRequestError, NotFoundError } from '../errors';
 import * as users from '../repositories/user.repository';
+import { decrypt, hashEmail } from '../utils/encryption';
 import { sendMail } from '../utils/mail';
 import type { Actor } from './types';
 
@@ -70,7 +71,7 @@ export async function remindLoginIds(name: unknown, email: unknown) {
   if (typeof name !== 'string' || !name) {
     throw new BadRequestError('name can not be null');
   }
-  const ids = await users.listLoginIdsByNameAndEmail(name, email);
+  const ids = await users.listLoginIdsByNameAndEmail(name, hashEmail(email));
   if (ids.length === 0) {
     throw new NotFoundError();
   }
@@ -102,12 +103,18 @@ export async function resetPassword(
     if (!member) {
       throw new NotFoundError('id is not correct');
     }
-    if (!member.email || member.email !== email || member.username !== name) {
+    const memberEmail = decrypt(member.email);
+    if (
+      !memberEmail ||
+      typeof email !== 'string' ||
+      hashEmail(memberEmail) !== hashEmail(email) ||
+      member.username !== name
+    ) {
       throw new NotFoundError();
     }
     await users.updatePassword(member.user_id, temporaryHash, transaction);
     await sendMail({
-      to: member.email,
+      to: memberEmail,
       subject: '[SNUAAA] 회원님의 임시 비밀번호를 알려드립니다.',
       text: `임시비밀번호는 ${temporary}입니다.\n
                 로그인 하신 후 원하시는 비밀번호로 변경해주세요.`,

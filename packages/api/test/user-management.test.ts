@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
 import { bearer, createUser, type User } from './helpers/factories';
-import { encryptPlainMobiles } from '../src/db/encryptMobiles';
 import {
+  encryptPlainEmails,
+  encryptPlainMobiles,
+} from '../src/db/encryptContacts';
+import {
+  clearEmailHash,
   contactViewsOf,
   countGradeLogs,
   gradeLogsOf,
@@ -748,5 +752,33 @@ describe('encryptPlainMobiles', () => {
       .get(`/api/user/${legacy.user_uuid}/contact`)
       .set('Authorization', bearer(officer));
     expect(response.body.contact.mobile).toBe('010-1111-2222');
+  });
+});
+
+describe('encryptPlainEmails', () => {
+  it('encrypts and hashes the emails stored before encryption, once', async () => {
+    const legacy = await createUser({
+      username: '홍길동',
+      email: 'Hong@example.com',
+    });
+    const empty = await createUser({ email: '' });
+    await clearEmailHash(legacy);
+
+    expect(await encryptPlainEmails()).toBe(1);
+    const stored = await storedContactOf(legacy);
+    expect(stored.email).toMatch(/^v1:/);
+    expect(stored.email_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await storedContactOf(empty)).email).toBe('');
+
+    expect(await encryptPlainEmails()).toBe(0);
+    expect(await storedContactOf(legacy)).toEqual(stored);
+    const own = await api()
+      .get('/api/userinfo')
+      .set('Authorization', bearer(legacy));
+    expect(own.body.userInfo.email).toBe('Hong@example.com');
+    const found = await api()
+      .post('/api/userinfo/find/id')
+      .send({ name: '홍길동', email: 'hong@example.com' });
+    expect(found.status).toBe(200);
   });
 });
