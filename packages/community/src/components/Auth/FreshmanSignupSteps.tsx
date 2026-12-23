@@ -9,6 +9,7 @@ import {
   FRESHMAN_FEE,
 } from '~/constants/signup';
 import { CheckRow, GuideStep, Numbered, StepBody } from './SignupSteps';
+import { EmailVerification } from './EmailVerification';
 import { MOBILE_PATTERN, NAME_PATTERN } from './signupRules';
 
 /*
@@ -25,6 +26,8 @@ export type FreshmanInfoValues = {
   entranceYear: string;
   major: string;
   emailId: string;
+  /** Set once the SNU email is verified; changing the email clears it. */
+  emailToken: string;
   mobile: string;
 };
 
@@ -98,7 +101,7 @@ export function FreshmanInfoStep({
 
   const next = () => {
     setSubmitted(true);
-    if (Object.values(errors).some(Boolean)) return;
+    if (Object.values(errors).some(Boolean) || !values.emailToken) return;
     onNext();
   };
 
@@ -149,7 +152,10 @@ export function FreshmanInfoStep({
             placeholder="mysnu 아이디"
             value={values.emailId}
             onChange={(e) =>
-              set({ emailId: e.target.value.trim().replace(/@.*$/, '') })
+              set({
+                emailId: e.target.value.trim().replace(/@.*$/, ''),
+                emailToken: '',
+              })
             }
           />
           <span className="shrink-0 text-sm text-gray-700">
@@ -157,6 +163,13 @@ export function FreshmanInfoStep({
           </span>
         </div>
       </Field>
+      <EmailVerification
+        email={values.emailId + SNU_EMAIL_DOMAIN}
+        valid={!errors.emailId}
+        verified={Boolean(values.emailToken)}
+        onVerified={(emailToken) => set({ emailToken })}
+        required={submitted}
+      />
       <Field label="휴대폰" required error={shown('mobile')}>
         <Input
           type="tel"

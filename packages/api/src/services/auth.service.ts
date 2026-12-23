@@ -5,8 +5,8 @@ import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
+import { claimVerifiedEmail, parseEmail } from './emailVerification.service';
 import {
-  assertEmailFree,
   MEMBER_GRADE,
   NEW_MEMBER_GRADE,
   NICKNAME_MAX_LENGTH,
@@ -140,6 +140,8 @@ export type SignUpInput = {
   schoolNum?: string;
   major?: string;
   email?: string;
+  /** What `verifyEmailCode` answered for the email. */
+  emailToken?: string;
   mobile?: string;
   introduction?: string;
   /** 'true' when the member agreed that 임원진 may read their mobile. */
@@ -150,7 +152,9 @@ export type SignUpInput = {
  * Creates a member. A valid club number gives the nickname its generation
  * and grade 8; any other club number is dropped and the member starts at
  * grade 9. The web adds the profile photo once the member is signed in.
- * Throws 409 when the login id or the email (code 2004) is taken.
+ *
+ * Throws 409 when the login id or the email (code 2004) is taken, and 400
+ * for an invalid field or an email that isn't verified (code 2008).
  */
 export async function signUp(input: SignUpInput) {
   const { id } = input;
@@ -163,6 +167,7 @@ export async function signUp(input: SignUpInput) {
   if (input.password !== input.passwordCf) {
     throw new BadRequestError('BAD PASSWORD CONFIRM');
   }
+  const email = parseEmail(input.email);
   await assertLoginIdFree(id);
 
   const generation = generationOf(input.aaaNum);
@@ -174,12 +179,9 @@ export async function signUp(input: SignUpInput) {
     throw new BadRequestError('username is too long');
   }
 
-  const emailHash = input.email ? hashEmail(input.email) : null;
   const passwordHash = await bcrypt.hash(input.password, HASH_ROUNDS);
   await withTransaction(async (transaction) => {
-    if (emailHash) {
-      await assertEmailFree(emailHash, undefined, transaction);
-    }
+    await claimVerifiedEmail(email, input.emailToken, transaction);
     await users.create(
       {
         user_uuid: randomUUID(),
@@ -190,8 +192,8 @@ export async function signUp(input: SignUpInput) {
         aaa_no: generation ? input.aaaNum : null,
         col_no: input.schoolNum,
         major: input.major,
-        email: encrypt(input.email),
-        email_hash: emailHash,
+        email: encrypt(email),
+        email_hash: hashEmail(email),
         mobile: encrypt(input.mobile),
         introduction: input.introduction,
         privacy_agreed_at: input.agreePrivacy === 'true' ? new Date() : null,

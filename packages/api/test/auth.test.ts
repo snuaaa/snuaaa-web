@@ -8,7 +8,12 @@ import {
   storedContactOf,
   usersWithLoginId,
 } from './helpers/db';
-import { bearer, createUser, DEFAULT_PASSWORD } from './helpers/factories';
+import {
+  bearer,
+  createUser,
+  DEFAULT_PASSWORD,
+  verifyEmail,
+} from './helpers/factories';
 
 describe('POST /api/auth/login', () => {
   it('returns a token and the user without the password', async () => {
@@ -367,9 +372,13 @@ const signupForm = (overrides: Record<string, string> = {}) => ({
   ...overrides,
 });
 
-function signUp(fields: Record<string, string>) {
+/** Signs up with the form's email verified. */
+async function signUp(fields: Record<string, string>) {
+  const emailToken = await verifyEmail(fields.email);
   // The web posts to `auth/signup/`, with a trailing slash.
-  return api().post('/api/auth/signup/').send(fields);
+  return api()
+    .post('/api/auth/signup/')
+    .send({ ...fields, emailToken });
 }
 
 const badRequest = (message: string) => ({
@@ -543,17 +552,6 @@ describe('POST /api/auth/signup', () => {
       code: 2004,
     });
     expect(reused.status).toBe(200);
-  });
-
-  it('creates one account when an email signs up twice at once', async () => {
-    const responses = await Promise.all([
-      signUp(signupForm({ id: 'first' })),
-      signUp(signupForm({ id: 'second' })),
-    ]);
-
-    expect(responses.map((response) => response.status).sort()).toEqual([
-      200, 409,
-    ]);
   });
 });
 

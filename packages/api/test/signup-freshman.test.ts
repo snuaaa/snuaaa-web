@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { api } from './helpers/request';
-import { createUser } from './helpers/factories';
+import { createUser, verifyEmail } from './helpers/factories';
 import { countUsers, signedUpMember, softDeleteUser } from './helpers/db';
 
 /*
@@ -32,8 +32,14 @@ const FORM = () => {
   };
 };
 
-const signUp = (body: Record<string, unknown>) =>
-  api().post('/api/auth/signup/freshman').send(body);
+/** Signs up with the SNU email verified, unless the body has its own token. */
+const signUp = async (body: Record<string, unknown>) =>
+  api()
+    .post('/api/auth/signup/freshman')
+    .send({
+      emailToken: await verifyEmail(`${body.emailId}@snu.ac.kr`),
+      ...body,
+    });
 
 const signupCode = process.env.FRESHMAN_SIGNUP_CODE;
 afterEach(() => {
@@ -178,6 +184,29 @@ describe('POST /api/auth/signup/freshman', () => {
     expect(response.status).toBe(400);
     expect(response.body.message).toBe(`${field} is not valid`);
     expect(await countUsers()).toBe(0);
+  });
+
+  it('keeps the verified email for another try after a wrong code', async () => {
+    const form = FORM();
+    const emailToken = await verifyEmail(`${form.emailId}@snu.ac.kr`);
+
+    const wrong = await signUp({ ...form, emailToken, code: '0000' });
+    const right = await signUp({ ...form, emailToken });
+
+    expect(wrong.status).toBe(400);
+    expect(right.status).toBe(200);
+  });
+
+  it('answers 400 and takes no number when the SNU email is not verified', async () => {
+    const response = await signUp({ ...FORM(), emailToken: '' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      message: 'email is not verified',
+      code: 2008,
+    });
+    expect(await countUsers()).toBe(0);
+    expect((await signUp(FORM())).body.member.aaa_no).toBe(`${YY}AAA-001`);
   });
 
   it('answers 409 when the login id or the SNU email is taken', async () => {

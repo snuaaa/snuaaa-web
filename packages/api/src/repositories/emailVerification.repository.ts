@@ -90,3 +90,26 @@ export async function markVerified(
     .set({ token_hash: tokenHash, verified_at: at })
     .where(eq(emailVerification.id, id));
 }
+
+/**
+ * Uses up the token given for the email after the time; answers whether
+ * there was one.
+ */
+export async function consume(
+  emailHash: string,
+  tokenHash: string,
+  verifiedAfter: Date,
+  executor: Executor = database,
+) {
+  const rows = await executor
+    .delete(emailVerification)
+    .where(
+      and(
+        eq(emailVerification.email_hash, emailHash),
+        eq(emailVerification.token_hash, tokenHash),
+        gt(emailVerification.verified_at, verifiedAfter),
+      ),
+    )
+    .returning({ id: emailVerification.id });
+  return rows.length > 0;
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Button, Field, Input } from '~/components/ui';
 import { cn } from '~/lib/utils';
+import { EmailVerification } from './EmailVerification';
 import {
   AAA_NO_PATTERN,
   EMAIL_PATTERN,
@@ -19,6 +20,8 @@ import { GradeDot, GuideStep, Numbered, StepBody } from './SignupSteps';
 export type MemberInfoValues = {
   username: string;
   email: string;
+  /** Set once the email is verified; changing the email clears it. */
+  emailToken: string;
   mobile: string;
   schoolNum: string;
   major: string;
@@ -116,7 +119,7 @@ export function MemberInfoStep({
 
   const submit = () => {
     setSubmitted(true);
-    if (Object.values(errors).some(Boolean)) return;
+    if (Object.values(errors).some(Boolean) || !values.emailToken) return;
     onSubmit();
   };
 
@@ -162,9 +165,18 @@ export function MemberInfoStep({
           autoComplete="email"
           placeholder="example@snu.ac.kr"
           value={values.email}
-          onChange={(e) => set({ email: e.target.value.trim() })}
+          onChange={(e) =>
+            set({ email: e.target.value.trim(), emailToken: '' })
+          }
         />
       </Field>
+      <EmailVerification
+        email={values.email}
+        valid={!errors.email}
+        verified={Boolean(values.emailToken)}
+        onVerified={(emailToken) => set({ emailToken })}
+        required={submitted}
+      />
       <Field label="휴대폰" required error={shown('mobile')}>
         <Input
           type="tel"

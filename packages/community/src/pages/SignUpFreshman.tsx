@@ -27,6 +27,7 @@ const emptyInfo: FreshmanInfoValues = {
   entranceYear: '',
   major: '',
   emailId: '',
+  emailToken: '',
   mobile: '',
 };
 const emptyAccount: AccountValues = { id: '', password: '', passwordCf: '' };
@@ -47,6 +48,8 @@ function failure(err: unknown) {
       return '그새 다른 사람이 이 아이디로 가입했어요. 아이디를 바꿔 주세요.';
     case SIGNUP_ERRORS.emailTaken:
       return '이 SNU 메일로 가입한 회원이 이미 있어요. 임원에게 문의해 주세요.';
+    case SIGNUP_ERRORS.emailNotVerified:
+      return 'SNU 메일 인증이 만료됐어요. 이전 단계에서 다시 인증해 주세요.';
     case SIGNUP_ERRORS.closed:
       return '지금은 신입생 가입을 받지 않아요.';
     default:
@@ -82,12 +85,12 @@ function SignUpFreshman() {
         }),
       account,
       (err) => {
+        const code = isAxiosError(err) ? err.response?.data?.code : undefined;
         // Someone took the id since the account step: go back to change it.
-        if (
-          isAxiosError(err) &&
-          err.response?.data?.code === SIGNUP_ERRORS.idTaken
-        ) {
-          setStep('account');
+        if (code === SIGNUP_ERRORS.idTaken) setStep('account');
+        // The token is no use any more: 회원 정보 asks to verify again.
+        if (code === SIGNUP_ERRORS.emailNotVerified) {
+          setInfo((prev) => ({ ...prev, emailToken: '' }));
         }
         return failure(err);
       },
