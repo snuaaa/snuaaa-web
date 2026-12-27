@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ExternalLink,
   Globe,
+  ReceiptText,
   ScrollText,
   Sparkles,
   Telescope,
@@ -15,6 +16,7 @@ import {
   EQUIPMENT_GRADE,
   OLD_SITE_URL,
   canManageUsers,
+  canSeeServerCosts,
 } from '~/components/Layout/constants';
 import useAuth from '~/hooks/useAuth';
 
@@ -145,6 +147,14 @@ export default function Club() {
         },
       ]
     : [];
+  if (canSeeServerCosts(grade)) {
+    manage.push({
+      title: '서버 비용',
+      description: '월별 서버 비용과 정산',
+      icon: <ReceiptText />,
+      to: '/admin/server-costs',
+    });
+  }
 
   return (
     <div className="flex flex-col pb-10 md:mx-auto md:w-full md:max-w-2xl md:gap-6 md:px-6 md:py-6">

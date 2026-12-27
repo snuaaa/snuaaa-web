@@ -59,6 +59,10 @@ export const OLD_SITE_URL = 'https://archive.snuaaa.net';
 /** 회원 관리 is for grade 6 and above, except 전회장 (4). */
 export const canManageUsers = (grade: number) => grade <= 6 && grade !== 4;
 
+/** 서버 비용 is for 운영진 (지구, 3) and above. The API
+ *  (`GET server-costs`) checks the same rule. */
+export const canSeeServerCosts = (grade: number) => grade <= 3;
+
 /** Grades a member can hold. There is no grade 2. */
 export const USER_GRADES = [1, 3, 4, 5, 6, 7, 8, 9];
 /** The least privileged grade that may change others' grades (1–3). */

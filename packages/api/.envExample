@@ -13,6 +13,10 @@ PII_ENCRYPTION_KEY=
 # The fee and the club account are in the web (packages/community/src/constants/signup.ts).
 FRESHMAN_SIGNUP_CODE=
 
+# 서버 비용 (/admin/server-costs, optional). The id in the Google Sheet's URL
+# (docs.google.com/spreadsheets/d/<id>/edit). The sheet must be viewable by anyone with the link.
+SERVER_COST_SHEET_ID=
+
 # For Local Docker Container
 DB_HOST=host.docker.internal
 

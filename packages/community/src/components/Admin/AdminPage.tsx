@@ -8,6 +8,8 @@ type AdminPageProps = {
   title: string;
   /** Whether the member's grade may open this page. */
   allowed: boolean;
+  /** The lowest grade `allowed` lets in, as shown to the member. */
+  gradeLabel?: string;
   /** Above the desktop title, e.g. ‹ 장비 대여. */
   breadcrumb?: ReactNode;
   /** Right side of the mobile header, e.g. 분류. */
@@ -20,12 +22,14 @@ type AdminPageProps = {
 };
 
 /**
- * The frame of the 토성(6등급) 이상 screens: a white header with a back
- * arrow on mobile, a title with the grade chip on desktop.
+ * The frame of the 운영 screens, for 토성(6등급) 이상 unless `gradeLabel`
+ * says otherwise: a white header with a back arrow on mobile, a title with
+ * the grade chip on desktop.
  */
 export default function AdminPage({
   title,
   allowed,
+  gradeLabel = '토성(6등급)',
   breadcrumb,
   mobileAction,
   subtitle,
@@ -55,7 +59,7 @@ export default function AdminPage({
             )}
           </div>
           <span className="rounded-full bg-info-soft px-2.5 py-1 text-caption font-semibold text-navy-700">
-            토성(6등급) 이상
+            {gradeLabel} 이상
           </span>
         </div>
       </div>
@@ -66,7 +70,7 @@ export default function AdminPage({
         </>
       ) : (
         <p className="py-20 text-center text-label font-normal text-fg-muted">
-          토성(6등급) 이상만 볼 수 있어요.
+          {gradeLabel} 이상만 볼 수 있어요.
         </p>
       )}
     </div>

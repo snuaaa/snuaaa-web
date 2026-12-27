@@ -22,6 +22,7 @@ const REDESIGNED_PATHS = [
   '/equipment/admin',
   '/equipment/admin/fees',
   '/admin/user',
+  '/admin/server-costs',
   '/posts/all',
   '/comments/all',
   '/officers',

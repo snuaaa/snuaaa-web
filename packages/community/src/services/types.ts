@@ -255,3 +255,28 @@ export type MemberContact = {
   /** When the member agreed to share it; null for members who joined before the consent. */
   privacy_agreed_at: string | null;
 };
+
+/** One month's server cost, from the club's sheet. */
+export type ServerCost = {
+  /** `YYYY-MM` */
+  month: string;
+  /** In won. */
+  amount: number;
+  /** The 기수 that settles it, such as `92대`. */
+  generation: string | null;
+  note: string | null;
+};
+
+/** 서버 비용, for 운영진 (`GET server-costs`). */
+export type ServerCosts = {
+  /** Newest month first. */
+  costs: ServerCost[];
+  settlement: {
+    /** 정산 필요 금액; null when the sheet has none. */
+    amount_due: number | null;
+    account: string | null;
+  };
+  /** Rows of the sheet left out because the month or cost can't be read. */
+  unreadable_rows: number[];
+  sheet_url: string;
+};
