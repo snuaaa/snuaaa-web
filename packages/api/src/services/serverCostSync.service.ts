@@ -3,8 +3,8 @@ import * as serverCosts from '../repositories/serverCost.repository';
 import { fetchBilledAmount, type Month } from '../utils/invoice';
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
-/** How many months in a row without a bill mean there are no older ones. */
-const MONTHS_WITHOUT_BILL = 3;
+/** The first month the club keeps the costs of. AWS has older bills too. */
+const FIRST_MONTH: Month = '2021-12';
 
 /** The month `back` months before `now`'s, in UTC like AWS's billing. */
 function monthBefore(now: Date, back: number): Month {
@@ -19,41 +19,33 @@ function report(error: unknown) {
 }
 
 /**
- * Adds the AWS bill of every past month that has no cost yet, going back from
- * last month until the bills run out. A month whose bill isn't issued yet is
- * left for the next run, and one that fails is reported without holding back
- * the others. Answers the months added, newest first.
+ * Adds the AWS bill of every past month since `FIRST_MONTH` that has no cost
+ * yet. A month whose bill isn't issued yet is left for the next run, and one
+ * that fails is reported without holding back the others. Answers the months
+ * added, newest first.
  */
 export async function syncServerCosts(now = new Date()): Promise<Month[]> {
   const accountId = process.env.AWS_ACCOUNT_ID;
   if (!accountId) return [];
 
   const known = (await serverCosts.findAll()).map(({ month }) => month);
-  const first = known[known.length - 1];
   const added: Month[] = [];
-  let withoutBill = 0;
-  for (let back = 1; ; back += 1) {
+  for (let back = 1; monthBefore(now, back) >= FIRST_MONTH; back += 1) {
     const month = monthBefore(now, back);
-    // A gap between known costs is always walked through.
-    const beforeFirst = !first || month < first;
-    if (beforeFirst && withoutBill >= MONTHS_WITHOUT_BILL) return added;
-    if (known.includes(month)) {
-      withoutBill = 0;
-      continue;
-    }
-
-    withoutBill += 1;
+    if (known.includes(month)) continue;
     try {
       const amount = await fetchBilledAmount(accountId, month);
-      if (amount === null) continue;
-      withoutBill = 0;
-      if ((await serverCosts.insertIfMissing(month, amount)) > 0) {
+      if (
+        amount !== null &&
+        (await serverCosts.insertIfMissing(month, amount)) > 0
+      ) {
         added.push(month);
       }
     } catch (error) {
       report(error);
     }
   }
+  return added;
 }
 
 /** Syncs now and once a day: AWS issues last month's bill in the first days
