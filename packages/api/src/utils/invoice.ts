@@ -4,6 +4,9 @@ import {
   type InvoiceSummary,
 } from '@aws-sdk/client-invoicing';
 
+// Billing APIs live in us-east-1 whatever region the servers are in.
+const client = new InvoicingClient({ region: 'us-east-1' });
+
 /** `YYYY-MM` */
 export type Month = string;
 
@@ -17,8 +20,6 @@ export async function fetchBilledAmount(
   month: Month,
 ): Promise<number | null> {
   const [year, monthNumber] = month.split('-').map(Number);
-  // Billing APIs live in us-east-1 whatever region the servers are in.
-  const client = new InvoicingClient({ region: 'us-east-1' });
   const invoices: InvoiceSummary[] = [];
   for await (const page of paginateListInvoiceSummaries(
     { client },

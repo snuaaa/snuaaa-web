@@ -13,11 +13,17 @@ function monthBefore(now: Date, back: number): Month {
     .slice(0, 7);
 }
 
+function report(error: unknown) {
+  console.error('Failed to sync the server costs', error);
+  Sentry.captureException(error);
+}
+
 /**
  * Adds the AWS bill of every past month that has no cost yet, going back to
  * the first month there is a cost for (a year at most); without any cost,
  * only last month. A month whose bill isn't issued yet is left for the next
- * run. Answers the months added.
+ * run, and one that fails is reported without holding back the others.
+ * Answers the months added.
  */
 export async function syncServerCosts(now = new Date()): Promise<Month[]> {
   const accountId = process.env.AWS_ACCOUNT_ID;
@@ -32,12 +38,16 @@ export async function syncServerCosts(now = new Date()): Promise<Month[]> {
 
   const added: Month[] = [];
   for (const month of missing) {
-    const amount = await fetchBilledAmount(accountId, month);
-    if (
-      amount !== null &&
-      (await serverCosts.insertIfMissing(month, amount)) > 0
-    ) {
-      added.push(month);
+    try {
+      const amount = await fetchBilledAmount(accountId, month);
+      if (
+        amount !== null &&
+        (await serverCosts.insertIfMissing(month, amount)) > 0
+      ) {
+        added.push(month);
+      }
+    } catch (error) {
+      report(error);
     }
   }
   return added;
@@ -53,10 +63,7 @@ export function startServerCostSync() {
           console.log(`Added the server costs of ${added.join(', ')}`);
         }
       })
-      .catch((error) => {
-        console.error('Failed to sync the server costs', error);
-        Sentry.captureException(error);
-      });
+      .catch(report);
   void run();
   setInterval(run, DAY_MILLISECONDS).unref();
 }

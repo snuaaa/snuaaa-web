@@ -163,12 +163,17 @@ describe('the monthly sync with the AWS bill', () => {
     expect(await months()).toEqual([['2026-11', 10500]]);
   });
 
-  it('does not store a bill that is not in won', async () => {
-    mockInvoices({ '2026-11': [invoice('9.5', {}, 'USD')] });
-    await expect(
-      syncServerCosts(new Date('2026-12-05T00:00:00Z')),
-    ).rejects.toThrow('USD');
-    expect(await months()).toEqual([]);
+  it('skips a bill that is not in won, and goes on to the next month', async () => {
+    await createServerCost('2026-09', 900);
+    mockInvoices({
+      '2026-10': [invoice('9.5', {}, 'USD')],
+      '2026-11': [invoice('1100')],
+    });
+    await syncServerCosts(new Date('2026-12-05T00:00:00Z'));
+    expect(await months()).toEqual([
+      ['2026-11', 1100],
+      ['2026-09', 900],
+    ]);
   });
 });
 
