@@ -1,13 +1,32 @@
-import { ExternalLink } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 import AdminPage from '~/components/Admin/AdminPage';
-import { canSeeServerCosts } from '~/components/Layout/constants';
-import { Button, EmptyState, Skeleton } from '~/components/ui';
-import { useServerCosts } from '~/hooks/queries/useServerCostQueries';
+import {
+  canConfirmSettlement,
+  canSeeServerCosts,
+} from '~/components/Layout/constants';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Skeleton,
+  Toast,
+  useToast,
+} from '~/components/ui';
+import {
+  useCancelSettlement,
+  useConfirmSettlement,
+  useRequestSettlement,
+  useServerCosts,
+} from '~/hooks/queries/useServerCostQueries';
 import useAuth from '~/hooks/useAuth';
-import type { ServerCost } from '~/services/types';
+import type { ServerCost, ServerCostSettlement } from '~/services/types';
 
 const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`;
+
+const sum = (costs: ServerCost[]) =>
+  costs.reduce((total, { amount }) => total + amount, 0);
 
 /** `2025-10` as 2025년 10월. */
 function formatMonth(month: string) {
@@ -15,33 +34,51 @@ function formatMonth(month: string) {
   return `${year}년 ${Number(number)}월`;
 }
 
-const sum = (costs: ServerCost[]) =>
-  costs.reduce((total, { amount }) => total + amount, 0);
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString('ko-KR');
 
-/** The costs by the 기수 that settles them, in the order they come. */
-function groupByGeneration(costs: ServerCost[]) {
-  const groups = new Map<string, ServerCost[]>();
-  costs.forEach((cost) => {
-    const generation = cost.generation ?? '정산 회기 미정';
-    groups.set(generation, [...(groups.get(generation) ?? []), cost]);
-  });
-  return Array.from(groups);
+/** 홍길동 요청 (2025. 10. 3.) · 김운영 확인 (2025. 10. 4.). Empty for a
+ *  settlement brought over from the old sheet, which has no names. */
+function describeSettlement(settlement: ServerCostSettlement) {
+  const { requested_by, requested_at, confirmed_by, confirmed_at } = settlement;
+  return [
+    requested_by &&
+      `${requested_by.username} 요청 (${formatDate(requested_at)})`,
+    confirmed_by &&
+      confirmed_at &&
+      `${confirmed_by.username} 확인 (${formatDate(confirmed_at)})`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
-function GenerationCosts({
-  generation,
+const settlementTitle = ({ generation }: ServerCostSettlement) =>
+  generation === null ? '정산' : `${generation}대`;
+
+function CostGroup({
+  title,
+  badge,
+  description,
+  actions,
   costs,
 }: {
-  generation: string;
+  title: string;
+  badge: ReactNode;
+  description?: string;
+  actions?: ReactNode;
   costs: ServerCost[];
 }) {
   return (
-    <div role="region" aria-label={generation} className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between px-4 md:px-0">
-        <h2 className="text-heading">{generation}</h2>
-        <span className="text-label font-normal text-fg-muted tabular-nums">
+    <div role="region" aria-label={title} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 md:px-0">
+        <h2 className="text-heading">{title}</h2>
+        {badge}
+        <span className="ml-auto text-label font-normal text-fg-muted tabular-nums">
           {costs.length}개월 · {won(sum(costs))}
         </span>
+        {description && (
+          <p className="w-full text-caption text-fg-muted">{description}</p>
+        )}
       </div>
       <ul className="flex flex-col divide-y divide-gray-100 bg-surface md:overflow-hidden md:rounded-xl md:border md:border-border">
         {costs.map(({ month, amount, note }) => (
@@ -61,16 +98,66 @@ function GenerationCosts({
           </li>
         ))}
       </ul>
+      {actions && (
+        <div className="flex justify-end gap-2 px-4 md:px-0">{actions}</div>
+      )}
     </div>
   );
 }
 
-/** 서버 비용: what the club's Google Sheet holds, by 정산 회기. Read only;
- *  the costs are still edited in the sheet. */
+type Asking =
+  | { action: 'request'; amount: number }
+  | { action: 'confirm' | 'cancel'; id: number; amount: number };
+
+/**
+ * 서버 비용: the monthly AWS bills and their 정산. 임원진 pay the unsettled
+ * total back and send a 확인 요청, and 운영진 confirm it.
+ */
 export default function ServerCosts() {
-  const { grade } = useAuth().authInfo.user;
-  const allowed = canSeeServerCosts(grade);
+  const { user } = useAuth().authInfo;
+  const allowed = canSeeServerCosts(user.grade);
+  const isManager = canConfirmSettlement(user.grade);
   const { data, isError, refetch } = useServerCosts(allowed);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const requestSettlement = useRequestSettlement();
+  const confirmSettlement = useConfirmSettlement();
+  const cancelSettlement = useCancelSettlement();
+  const toast = useToast();
+
+  const submit = () => {
+    if (!asking) return;
+    const result = (message: string) => ({
+      onSuccess: () => toast.show(message),
+      onError: () =>
+        toast.show('처리하지 못했어요. 바뀐 내용을 확인하고 다시 해 주세요.'),
+      onSettled: () => setAsking(null),
+    });
+    if (asking.action === 'request') {
+      requestSettlement.mutate(asking.amount, result('확인을 요청했어요'));
+    } else if (asking.action === 'confirm') {
+      confirmSettlement.mutate(asking.id, result('정산을 완료했어요'));
+    } else {
+      cancelSettlement.mutate(asking.id, result('요청을 취소했어요'));
+    }
+  };
+
+  const dialog = {
+    request: {
+      title: '확인을 요청할까요?',
+      description: `${won(asking?.amount ?? 0)}을 이체한 뒤에 눌러 주세요. 운영진이 입금을 확인하면 정산이 끝나요.`,
+      confirmLabel: '확인 요청',
+    },
+    confirm: {
+      title: '확인 완료로 바꿀까요?',
+      description: `${won(asking?.amount ?? 0)}이 입금됐는지 확인해 주세요. 완료하면 되돌릴 수 없어요.`,
+      confirmLabel: '확인 완료',
+    },
+    cancel: {
+      title: '확인 요청을 취소할까요?',
+      description: '이 비용은 다시 정산 필요 금액에 들어가요.',
+      confirmLabel: '요청 취소',
+    },
+  }[asking?.action ?? 'request'];
 
   let body;
   if (isError) {
@@ -93,7 +180,12 @@ export default function ServerCosts() {
       </>
     );
   } else {
-    const { costs, settlement, unreadable_rows, sheet_url } = data;
+    const { costs, settlements, account } = data;
+    const unsettled = costs.filter((cost) => cost.settlement_id === null);
+    const amount = sum(unsettled);
+    const inSettlement = (id: number) =>
+      costs.filter((cost) => cost.settlement_id === id);
+
     body = (
       <>
         <div className="flex flex-col gap-3 bg-surface px-4 py-4 md:flex-row md:items-center md:justify-between md:rounded-xl md:border md:border-border md:px-5">
@@ -101,41 +193,79 @@ export default function ServerCosts() {
             <span className="text-label font-normal text-fg-muted">
               정산 필요 금액
             </span>
-            <span className="text-title tabular-nums">
-              {settlement.amount_due === null
-                ? '—'
-                : won(settlement.amount_due)}
-            </span>
-            {settlement.account && (
+            <span className="text-title tabular-nums">{won(amount)}</span>
+            {account && (
               <span className="text-label font-normal text-fg-muted">
-                {settlement.account}
+                {account}
               </span>
             )}
           </div>
-          <Button asChild variant="secondary" size="sm">
-            <a href={sheet_url} target="_blank" rel="noreferrer">
-              시트 열기
-              <ExternalLink aria-label="새 탭에서 열림" />
-            </a>
+          <Button
+            disabled={unsettled.length === 0}
+            onClick={() => setAsking({ action: 'request', amount })}
+          >
+            확인 요청
           </Button>
         </div>
-        {unreadable_rows.length > 0 && (
-          <p role="status" className="px-4 text-label text-danger md:px-0">
-            시트의 {unreadable_rows.join(', ')}행은 월이나 금액을 읽지 못해
-            뺐어요.
-          </p>
+        {costs.length === 0 && (
+          <EmptyState
+            title="아직 서버 비용이 없어요"
+            description="AWS 청구서가 나오면 자동으로 등록돼요."
+          />
         )}
-        {costs.length === 0 ? (
-          <EmptyState title="아직 서버 비용 기록이 없어요" />
-        ) : (
-          groupByGeneration(costs).map(([generation, group]) => (
-            <GenerationCosts
-              key={generation}
-              generation={generation}
+        {unsettled.length > 0 && (
+          <CostGroup
+            title="정산 전"
+            badge={<Badge tone="danger">미정산</Badge>}
+            costs={unsettled}
+          />
+        )}
+        {settlements.map((settlement) => {
+          const { id, confirmed_at, requested_by } = settlement;
+          const group = inSettlement(id);
+          const target = { id, amount: sum(group) };
+          const canCancel =
+            isManager || requested_by?.user_uuid === user.user_uuid;
+          return (
+            <CostGroup
+              key={id}
+              title={settlementTitle(settlement)}
+              badge={
+                confirmed_at ? (
+                  <Badge tone="success">정산 완료</Badge>
+                ) : (
+                  <Badge tone="warning">확인 대기</Badge>
+                )
+              }
+              description={describeSettlement(settlement)}
               costs={group}
+              actions={
+                !confirmed_at &&
+                canCancel && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setAsking({ action: 'cancel', ...target })}
+                    >
+                      요청 취소
+                    </Button>
+                    {isManager && (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          setAsking({ action: 'confirm', ...target })
+                        }
+                      >
+                        확인 완료
+                      </Button>
+                    )}
+                  </>
+                )
+              }
             />
-          ))
-        )}
+          );
+        })}
       </>
     );
   }
@@ -144,13 +274,22 @@ export default function ServerCosts() {
     <AdminPage
       title="서버 비용"
       allowed={allowed}
-      gradeLabel="지구(3등급)"
-      subtitle={
-        data &&
-        `${data.costs.length}개월 동안 ${won(sum(data.costs))} · 구글 시트에서 불러와요`
-      }
+      subtitle="AWS 청구 금액이 매달 자동으로 등록돼요."
     >
       <div className="flex flex-col gap-5 md:gap-6">{body}</div>
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(open) => !open && setAsking(null)}
+        {...dialog}
+        cancelLabel="닫기"
+        onConfirm={submit}
+        loading={
+          requestSettlement.isPending ||
+          confirmSettlement.isPending ||
+          cancelSettlement.isPending
+        }
+      />
+      <Toast message={toast.message} />
     </AdminPage>
   );
 }

@@ -256,27 +256,36 @@ export type MemberContact = {
   privacy_agreed_at: string | null;
 };
 
-/** One month's server cost, from the club's sheet. */
+/** One month's server cost, taken from the AWS bill. */
 export type ServerCost = {
   /** `YYYY-MM` */
   month: string;
   /** In won. */
   amount: number;
-  /** The 기수 that settles it, such as `92대`. */
-  generation: string | null;
   note: string | null;
+  /** The settlement that pays it back; null while it is unsettled. */
+  settlement_id: number | null;
 };
 
-/** 서버 비용, for 운영진 (`GET server-costs`). */
+type SettlementMember = Pick<User, 'user_uuid' | 'username'>;
+
+/** A 확인 요청 for costs that were paid back. */
+export type ServerCostSettlement = {
+  id: number;
+  /** The 기수 that paid. */
+  generation: number | null;
+  /** Null for the ones brought over from the old sheet. */
+  requested_by: SettlementMember | null;
+  requested_at: string;
+  confirmed_by: SettlementMember | null;
+  /** Null until 운영진 confirm it. */
+  confirmed_at: string | null;
+};
+
+/** 서버 비용 (`GET server-costs`), newest first. */
 export type ServerCosts = {
-  /** Newest month first. */
   costs: ServerCost[];
-  settlement: {
-    /** 정산 필요 금액; null when the sheet has none. */
-    amount_due: number | null;
-    account: string | null;
-  };
-  /** Rows of the sheet left out because the month or cost can't be read. */
-  unreadable_rows: number[];
-  sheet_url: string;
+  settlements: ServerCostSettlement[];
+  /** Where to pay the costs back to. */
+  account: string | null;
 };

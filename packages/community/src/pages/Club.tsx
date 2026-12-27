@@ -150,7 +150,7 @@ export default function Club() {
   if (canSeeServerCosts(grade)) {
     manage.push({
       title: '서버 비용',
-      description: '월별 서버 비용과 정산',
+      description: '월별 비용과 정산 확인',
       icon: <ReceiptText />,
       to: '/admin/server-costs',
     });

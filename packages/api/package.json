@@ -33,6 +33,7 @@
     "email": "yjkim1803@gmail.com"
   },
   "dependencies": {
+    "@aws-sdk/client-invoicing": "^3.1145.0",
     "@aws-sdk/client-s3": "^3.1145.0",
     "@aws-sdk/client-ses": "^3.1145.0",
     "@hono/node-server": "^2.1.9",

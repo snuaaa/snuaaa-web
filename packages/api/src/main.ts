@@ -5,6 +5,7 @@ import * as Sentry from '@sentry/node';
 import app from './app';
 import { runMigrations } from './db/migrate';
 import { encryptPlainEmails, encryptPlainMobiles } from './db/encryptContacts';
+import { startServerCostSync } from './services/serverCostSync.service';
 import { assertEncryptionKey } from './utils/encryption';
 
 // [CONFIGURE SERVER PORT]
@@ -25,6 +26,7 @@ Promise.resolve()
     createServer(app).listen(port, () =>
       console.log(`Server listening on port ${port}`),
     );
+    startServerCostSync();
   })
   .catch(async (e) => {
     console.error('Failed to start the server >> ', e);

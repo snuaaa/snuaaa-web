@@ -13,9 +13,9 @@ PII_ENCRYPTION_KEY=
 # The fee and the club account are in the web (packages/community/src/constants/signup.ts).
 FRESHMAN_SIGNUP_CODE=
 
-# 서버 비용 (/admin/server-costs, optional). The id in the Google Sheet's URL
-# (docs.google.com/spreadsheets/d/<id>/edit). The sheet must be viewable by anyone with the link.
-SERVER_COST_SHEET_ID=
+# 서버 비용 (/admin/server-costs, optional). The account the club pays the server costs back to,
+# as shown to 임원진: bank, number and holder.
+SERVER_COST_ACCOUNT=
 
 # For Local Docker Container
 DB_HOST=host.docker.internal
@@ -39,6 +39,9 @@ AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 AWS_REGION=
 S3_BUCKET_NAME=
+# Registers the account's monthly bill as 서버 비용 (optional, off while empty). The 12-digit id
+# of the AWS account; the key above needs the invoicing:ListInvoiceSummaries permission.
+AWS_ACCOUNT_ID=
 
 # Sentry (optional, error monitoring is disabled when SENTRY_DSN is empty)
 SENTRY_DSN=

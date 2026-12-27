@@ -2,16 +2,28 @@ import type { Page } from '@playwright/test';
 import { test, expect, setToken, VALID_TOKEN } from './fixtures';
 import { API_ORIGIN } from '../playwright.config';
 
-const COSTS = {
-  success: true,
-  costs: [
-    { month: '2025-10', amount: 1500, generation: '91대', note: null },
-    { month: '2025-09', amount: 1200, generation: '91대', note: '예시 비고' },
-    { month: '2025-05', amount: 1000, generation: '90대', note: null },
-  ],
-  settlement: { amount_due: 2700, account: '테스트은행 000-000' },
-  unreadable_rows: [7],
-  sheet_url: 'https://docs.google.com/spreadsheets/d/test-sheet/edit',
+const officer = { user_uuid: 'viewer-uuid', username: '임원' };
+
+const costs = [
+  { month: '2025-10', amount: 1500, note: null, settlement_id: null },
+  { month: '2025-09', amount: 1200, note: '예시 비고', settlement_id: null },
+  { month: '2025-05', amount: 1000, note: null, settlement_id: 1 },
+];
+const imported = {
+  id: 1,
+  generation: 90,
+  requested_by: null,
+  requested_at: '2025-06-01T00:00:00.000Z',
+  confirmed_by: null,
+  confirmed_at: '2025-06-01T00:00:00.000Z',
+};
+const pending = {
+  id: 2,
+  generation: 91,
+  requested_by: officer,
+  requested_at: '2025-11-03T03:00:00.000Z',
+  confirmed_by: null,
+  confirmed_at: null as string | null,
 };
 
 async function signInWithGrade(page: Page, grade: number) {
@@ -19,8 +31,8 @@ async function signInWithGrade(page: Page, grade: number) {
     route.fulfill({
       json: {
         userInfo: {
+          ...officer,
           user_id: 2,
-          user_uuid: 'viewer-uuid',
           nickname: 'viewer',
           grade,
           level: 1,
@@ -33,65 +45,150 @@ async function signInWithGrade(page: Page, grade: number) {
   );
 }
 
+/** A server that keeps the settlement state. `status` is what a write
+ *  answers with. */
+async function mockServerCosts(
+  page: Page,
+  { requested = false, status = 200 } = {},
+) {
+  const state = { requested, confirmed: false, bodies: [] as unknown[] };
+  await page.route(`${API_ORIGIN}/api/server-costs**`, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET') {
+      if (status !== 200) {
+        return route.fulfill({ status, json: { success: false } });
+      }
+      if (path.endsWith('/confirm')) state.confirmed = true;
+      else if (request.method() === 'DELETE') state.requested = false;
+      else {
+        state.requested = true;
+        state.bodies.push(request.postDataJSON());
+      }
+      return route.fulfill({ json: { success: true } });
+    }
+    return route.fulfill({
+      json: {
+        success: true,
+        costs: costs.map((cost) =>
+          state.requested && cost.settlement_id === null
+            ? { ...cost, settlement_id: 2 }
+            : cost,
+        ),
+        settlements: state.requested
+          ? [
+              state.confirmed
+                ? {
+                    ...pending,
+                    confirmed_by: { user_uuid: 'm', username: '운영' },
+                    confirmed_at: '2025-11-04T03:00:00.000Z',
+                  }
+                : pending,
+              imported,
+            ]
+          : [imported],
+        account: '테스트은행 000-000',
+      },
+    });
+  });
+  return state;
+}
+
 test.describe('서버 비용', () => {
   test.beforeEach(async ({ page }) => {
     await setToken(page, VALID_TOKEN);
   });
 
-  test('운영진은 동아리에서 들어가 회기별 비용을 본다', async ({ page }) => {
-    await signInWithGrade(page, 3);
-    await page.route(`${API_ORIGIN}/api/server-costs`, (route) =>
-      route.fulfill({ json: COSTS }),
-    );
+  test('임원진은 비용을 보고 확인을 요청하고 취소한다', async ({ page }) => {
+    await signInWithGrade(page, 6);
+    const server = await mockServerCosts(page);
 
     await page.goto('/club');
     await page.getByRole('link', { name: /서버 비용/ }).click();
     await expect(page).toHaveURL(/\/admin\/server-costs$/);
-
     await expect(page.getByText('테스트은행 000-000')).toBeVisible();
-    const latest = page.getByRole('region', { name: '91대' });
-    await expect(latest.getByText('2개월 · 2,700원')).toBeVisible();
-    await expect(latest.getByRole('listitem').first()).toContainText(
-      '2025년 10월',
-    );
-    await expect(latest.getByText('예시 비고')).toBeVisible();
-    await expect(page.getByRole('region', { name: '90대' })).toBeVisible();
-    await expect(page.getByRole('status')).toContainText('7행');
-    await expect(page.getByRole('link', { name: /시트 열기/ })).toHaveAttribute(
-      'href',
-      COSTS.sheet_url,
-    );
-  });
-
-  test('불러오지 못하면 다시 시도할 수 있다', async ({ page }) => {
-    await signInWithGrade(page, 3);
-    let fail = true;
-    await page.route(`${API_ORIGIN}/api/server-costs`, (route) =>
-      fail
-        ? route.fulfill({ status: 500, json: { success: false } })
-        : route.fulfill({ json: COSTS }),
-    );
-
-    await page.goto('/admin/server-costs');
-    await expect(page.getByText('서버 비용을 불러오지 못했어요')).toBeVisible();
-    fail = false;
-    await page.getByRole('button', { name: '다시 시도' }).click();
-    await expect(page.getByRole('region', { name: '91대' })).toBeVisible();
-  });
-
-  test('운영진이 아니면 메뉴도 없고 불러오지도 않는다', async ({
-    page,
-    api,
-  }) => {
-    await signInWithGrade(page, 5);
-    await page.goto('/club');
-    await expect(page.getByRole('link', { name: /회원 관리/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /서버 비용/ })).toHaveCount(0);
-
-    await page.goto('/admin/server-costs');
     await expect(
-      page.getByText('지구(3등급) 이상만 볼 수 있어요.'),
+      page
+        .getByRole('region', { name: '정산 전' })
+        .getByText('2개월 · 2,700원'),
     ).toBeVisible();
-    expect(api.count('server-costs')).toBe(0);
+    await expect(
+      page.getByRole('region', { name: '90대' }).getByText('정산 완료'),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: '확인 요청' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '확인 요청' })
+      .click();
+
+    const request = page.getByRole('region', { name: '91대' });
+    await expect(request.getByText('확인 대기')).toBeVisible();
+    await expect(request.getByText(/임원 요청/)).toBeVisible();
+    expect(server.bodies).toEqual([{ amount: 2700 }]);
+    await expect(
+      page.getByRole('button', { name: '확인 요청' }),
+    ).toBeDisabled();
+    await expect(
+      request.getByRole('button', { name: '확인 완료' }),
+    ).toHaveCount(0);
+
+    await request.getByRole('button', { name: '요청 취소' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '요청 취소' })
+      .click();
+    await expect(page.getByRole('region', { name: '정산 전' })).toBeVisible();
   });
+
+  test('운영진은 확인 완료로 바꾼다', async ({ page }) => {
+    await signInWithGrade(page, 3);
+    await mockServerCosts(page, { requested: true });
+
+    await page.goto('/admin/server-costs');
+    const request = page.getByRole('region', { name: '91대' });
+    await request.getByRole('button', { name: '확인 완료' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '확인 완료' })
+      .click();
+
+    await expect(request.getByText('정산 완료')).toBeVisible();
+    await expect(request.getByText(/운영 확인/)).toBeVisible();
+    await expect(request.getByRole('button')).toHaveCount(0);
+  });
+
+  test('요청이 거절되면 알려 준다', async ({ page }) => {
+    await signInWithGrade(page, 5);
+    await mockServerCosts(page, { status: 409 });
+
+    await page.goto('/admin/server-costs');
+    await page.getByRole('button', { name: '확인 요청' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '확인 요청' })
+      .click();
+    await expect(page.getByText(/처리하지 못했어요/)).toBeVisible();
+    await expect(page.getByRole('region', { name: '정산 전' })).toBeVisible();
+  });
+
+  for (const [who, grade] of [
+    ['임원진이 아닌 회원', 7],
+    ['전 회장', 4],
+  ] as const) {
+    test(`${who}은 볼 수 없다`, async ({ page, api }) => {
+      await signInWithGrade(page, grade);
+      await page.goto('/club');
+      await expect(page.getByRole('region', { name: '기록' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /서버 비용/ })).toHaveCount(
+        0,
+      );
+
+      await page.goto('/admin/server-costs');
+      await expect(
+        page.getByText('토성(6등급) 이상만 볼 수 있어요.'),
+      ).toBeVisible();
+      expect(api.count('server-costs')).toBe(0);
+    });
+  }
 });

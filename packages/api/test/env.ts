@@ -15,7 +15,8 @@ export const testEnv = {
   // 32 bytes in base64, for the mobile number encryption.
   PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   FRESHMAN_SIGNUP_CODE: '3417',
-  SERVER_COST_SHEET_ID: 'test-sheet',
+  AWS_ACCOUNT_ID: '123456789012',
+  SERVER_COST_ACCOUNT: '테스트은행 000-000',
   AWS_REGION: 'ap-northeast-2',
   AWS_ACCESS_KEY_ID: 'test',
   AWS_SECRET_ACCESS_KEY: 'test',

@@ -525,3 +525,23 @@ export async function createOfficerGeneration(
     roles: JSON.stringify(roles),
   });
 }
+
+export async function createServerCost(
+  month: string,
+  amount = 10000,
+  overrides: { note?: string; settlement_id?: number } = {},
+) {
+  return insert('tb_server_cost', { month, amount, ...overrides });
+}
+
+/** A 확인 요청, or a confirmed one when `confirmed_at` is given. */
+export async function createSettlement(
+  overrides: {
+    generation?: number;
+    requested_by?: number;
+    confirmed_by?: number;
+    confirmed_at?: Date;
+  } = {},
+) {
+  return insert<{ id: number }>('tb_server_cost_settlement', overrides);
+}
