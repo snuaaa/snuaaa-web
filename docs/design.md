@@ -148,6 +148,7 @@ shadcn/ui 방식을 씁니다. headless 라이브러리 위에 `cva`와 `tailwin
 | --- | --- | --- |
 | Button | primary, secondary, ghost, accent, danger / lg 52(시트·모바일 화면 아래의 큰 버튼. 굵은 16px, 옆의 secondary는 15px), md 44, sm 36 / 아이콘 버튼, 로딩 상태 | `enif-btn-*`, `btn-ok`, `btn-cancel`, `board-btn-write` 등 클래스 |
 | Input, Textarea | 라벨은 입력칸 위에 고정 / 오류 메시지는 아래 / 16px | `InputField`, `InputText`, `Form/Input` (floating 라벨 폐지) |
+| MobileInput | 휴대폰 번호 입력. 입력하는 동안 하이픈을 자동으로 넣음(`010-1234-5678`) / 중간을 고쳐도 커서 위치 유지 | - |
 | Tag, Badge | 게시판 분류, 해시태그, 상태 칩, 숫자 배지 | `Tag` |
 | Chip | 34px 알약 모양 필터·선택 버튼(분류, 상태 등). `selected`, `tone="success"`(대여 가능만 같은 켜고 끄는 필터) / ARIA는 쓰는 곳에서 정함(선택 그룹은 `role="radio"`, 필터는 `aria-pressed`) | 화면마다 있던 `chipClassName` |
 | EmptyState | 목록 자리에 보이는 빈 상태와 불러오기 실패 / 제목, 설명, 버튼 | `ListMessage` |

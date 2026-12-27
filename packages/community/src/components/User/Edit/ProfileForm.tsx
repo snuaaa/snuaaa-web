@@ -1,17 +1,19 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
+import { useStore } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
 import { Camera, ChevronRight, Loader2 } from 'lucide-react';
 
+// The same rules as 회원가입.
 import {
-  Avatar,
-  Button,
-  Field,
-  Input,
-  Textarea,
-  Toast,
-  useToast,
-} from '~/components/ui';
+  AAA_NO_PATTERN,
+  EMAIL_PATTERN,
+  MOBILE_PATTERN,
+  NAME_PATTERN,
+  SCHOOL_NO_PATTERN,
+} from '~/components/Auth/signupRules';
+import { useAppForm, validateAfterSubmit } from '~/components/Form';
+import { Avatar, Button, Field, Input, Toast, useToast } from '~/components/ui';
 import useAuth from '~/hooks/useAuth';
 import {
   useMyUserInfo,
@@ -22,6 +24,7 @@ import { SIGNUP_ERRORS } from '~/services/AuthService';
 import { User } from '~/services/types';
 import UploadService from '~/services/UploadService';
 import { UpdateUserInfoRequest } from '~/services/UserService';
+import { formatMobile } from '~/utils/formatMobile';
 import AccountLayout from './AccountLayout';
 
 const FORM_ID = 'profile-form';
@@ -31,7 +34,7 @@ type Values = Required<Omit<UpdateUserInfoRequest, 'profile_path'>>;
 const initialValues = (user: User): Values => ({
   username: user.username ?? '',
   email: user.email ?? '',
-  mobile: user.mobile ?? '',
+  mobile: formatMobile(user.mobile ?? ''),
   aaa_no: user.aaa_no ?? '',
   col_no: user.col_no ?? '',
   major: user.major ?? '',
@@ -39,34 +42,16 @@ const initialValues = (user: User): Values => ({
   profile_url: user.profile_url ?? '',
 });
 
-// The same rules as 회원가입.
-function validate(values: Values) {
-  return {
-    username: /^[가-힣]{2,6}$|^[A-Za-z ]{2,20}$/.test(values.username)
-      ? undefined
-      : '한글 2~6자나 영문 2~20자로 입력해 주세요.',
-    email:
-      /^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:.[a-zA-Z0-9-]+)*$/.test(
-        values.email,
-      )
-        ? undefined
-        : '이메일 형식에 맞게 입력해 주세요.',
-    mobile: /^[0-9]{1,8}-[0-9]{1,8}-[0-9]{1,8}$/.test(values.mobile)
-      ? undefined
-      : '010-0000-0000처럼 입력해 주세요.',
-    aaa_no:
-      values.aaa_no &&
-      !/^[0-9]{2}[Aa]{3}-[0-9]{1,3}|[Aa]{3}[0-9]{2}-[0-9]{1,3}$/.test(
-        values.aaa_no,
-      )
-        ? '00AAA-000처럼 입력해 주세요. 동아리 회원이 아니면 비워 두세요.'
-        : undefined,
-    col_no:
-      values.col_no && !/^[0-9]{2}$/.test(values.col_no)
-        ? '숫자 2자리로 입력해 주세요. (예: 26)'
-        : undefined,
-  };
-}
+/** A field's validators: `message` unless the value matches `pattern`. */
+const matches = (pattern: RegExp, message: string) => ({
+  onDynamic: ({ value }: { value: string }) =>
+    pattern.test(value) ? undefined : message,
+});
+/** The same, for a field that may stay empty. */
+const matchesIfFilled = (pattern: RegExp, message: string) => ({
+  onDynamic: ({ value }: { value: string }) =>
+    !value || pattern.test(value) ? undefined : message,
+});
 
 function Section({
   title,
@@ -99,54 +84,48 @@ const rowClassName =
 
 function Form({ user }: { user: User }) {
   const { authLogout } = useAuth();
-  const { mutateAsync: updateUser, isPending: saving } = useUpdateMyUserInfo();
+  const { mutateAsync: updateUser } = useUpdateMyUserInfo();
   const toast = useToast();
 
-  const [values, setValues] = useState(() => initialValues(user));
-  const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const errors = validate(values);
-  const valid = Object.values(errors).every((error) => !error);
-  const error = (key: keyof typeof errors) =>
-    touched ? errors[key] : undefined;
-
-  const set = (key: keyof Values) => (value: string) =>
-    setValues((prev) => ({ ...prev, [key]: value }));
+  const form = useAppForm({
+    defaultValues: initialValues(user),
+    validationLogic: validateAfterSubmit,
+    onSubmit: async ({ value }) => {
+      setSaveError(null);
+      try {
+        // profile_path goes back as it was, so it isn't cleared.
+        await updateUser({ ...value, profile_path: user.profile_path });
+        toast.show('프로필을 저장했어요');
+      } catch (err) {
+        console.error(err);
+        setSaveError(
+          isAxiosError(err) &&
+            err.response?.data?.code === SIGNUP_ERRORS.emailTaken
+            ? '다른 회원이 쓰고 있는 이메일이에요. 다른 이메일을 입력해 주세요.'
+            : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        );
+      }
+    },
+  });
+  const profileUrl = useStore(form.store, (state) => state.values.profile_url);
+  const canSubmit = useStore(form.store, (state) => state.canSubmit);
+  const saving = useStore(form.store, (state) => state.isSubmitting);
 
   const uploadPhoto = async (file: File) => {
     setUploadError(false);
     setUploading(true);
     try {
       const { data } = await UploadService.uploadImage(file, 'profile', true);
-      set('profile_url')(data.imgUrl);
+      form.setFieldValue('profile_url', data.imgUrl);
     } catch (err) {
       console.error(err);
       setUploadError(true);
     } finally {
       setUploading(false);
-    }
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setTouched(true);
-    if (!valid || saving || uploading) return;
-    setSaveError(null);
-    try {
-      // profile_path goes back as it was, so it isn't cleared.
-      await updateUser({ ...values, profile_path: user.profile_path });
-      toast.show('프로필을 저장했어요');
-    } catch (err) {
-      console.error(err);
-      setSaveError(
-        isAxiosError(err) &&
-          err.response?.data?.code === SIGNUP_ERRORS.emailTaken
-          ? '다른 회원이 쓰고 있는 이메일이에요. 다른 이메일을 입력해 주세요.'
-          : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-      );
     }
   };
 
@@ -156,7 +135,7 @@ function Form({ user }: { user: User }) {
       form={FORM_ID}
       size="sm"
       loading={saving}
-      disabled={uploading || (touched && !valid)}
+      disabled={uploading || !canSubmit}
       className="md:h-10 md:px-[18px] md:text-sm"
     >
       저장
@@ -165,7 +144,7 @@ function Form({ user }: { user: User }) {
 
   const preview = {
     ...user,
-    profile_url: values.profile_url || user.profile_url,
+    profile_url: profileUrl || user.profile_url,
   };
 
   return (
@@ -173,7 +152,10 @@ function Form({ user }: { user: User }) {
       <form
         id={FORM_ID}
         noValidate
-        onSubmit={submit}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!uploading) form.handleSubmit();
+        }}
         className="flex flex-col gap-2 md:gap-6"
       >
         {saveError && (
@@ -238,66 +220,88 @@ function Form({ user }: { user: User }) {
           <Field label="아이디">
             <Input value={user.id ?? ''} disabled />
           </Field>
-          <Field label="이름" required error={error('username')}>
-            <Input
-              value={values.username}
-              autoComplete="name"
-              onChange={(e) => set('username')(e.target.value)}
-            />
-          </Field>
-          <Field label="이메일" required error={error('email')}>
-            <Input
-              type="email"
-              value={values.email}
-              maxLength={30}
-              autoComplete="email"
-              onChange={(e) => set('email')(e.target.value)}
-            />
-          </Field>
-          <Field label="휴대폰" required error={error('mobile')}>
-            <Input
-              type="tel"
-              value={values.mobile}
-              autoComplete="tel"
-              placeholder="010-0000-0000"
-              onChange={(e) => set('mobile')(e.target.value)}
-            />
-          </Field>
+          <form.AppField
+            name="username"
+            validators={matches(
+              NAME_PATTERN,
+              '한글 2~6자나 영문 2~20자로 입력해 주세요.',
+            )}
+          >
+            {(field) => (
+              <field.TextField label="이름" required autoComplete="name" />
+            )}
+          </form.AppField>
+          <form.AppField
+            name="email"
+            validators={matches(
+              EMAIL_PATTERN,
+              '이메일 형식에 맞게 입력해 주세요.',
+            )}
+          >
+            {(field) => (
+              <field.TextField
+                type="email"
+                label="이메일"
+                required
+                maxLength={30}
+                autoComplete="email"
+              />
+            )}
+          </form.AppField>
+          <form.AppField
+            name="mobile"
+            validators={matches(
+              MOBILE_PATTERN,
+              '010-0000-0000처럼 입력해 주세요.',
+            )}
+          >
+            {(field) => <field.MobileField label="휴대폰" required />}
+          </form.AppField>
         </Section>
 
         <Section title="동아리 정보">
           <div className="grid grid-cols-2 gap-3 md:contents">
-            <Field label="동아리번호" error={error('aaa_no')}>
-              <Input
-                value={values.aaa_no}
-                placeholder="00AAA-000"
-                onChange={(e) => set('aaa_no')(e.target.value)}
-              />
-            </Field>
-            <Field label="학번" error={error('col_no')}>
-              <Input
-                value={values.col_no}
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="26"
-                onChange={(e) => set('col_no')(e.target.value)}
-              />
-            </Field>
+            <form.AppField
+              name="aaa_no"
+              validators={matchesIfFilled(
+                AAA_NO_PATTERN,
+                '00AAA-000처럼 입력해 주세요. 동아리 회원이 아니면 비워 두세요.',
+              )}
+            >
+              {(field) => (
+                <field.TextField label="동아리번호" placeholder="00AAA-000" />
+              )}
+            </form.AppField>
+            <form.AppField
+              name="col_no"
+              validators={matchesIfFilled(
+                SCHOOL_NO_PATTERN,
+                '숫자 2자리로 입력해 주세요. (예: 26)',
+              )}
+            >
+              {(field) => (
+                <field.TextField
+                  label="학번"
+                  inputMode="numeric"
+                  maxLength={2}
+                  placeholder="26"
+                />
+              )}
+            </form.AppField>
           </div>
-          <Field label="전공">
-            <Input
-              value={values.major}
-              onChange={(e) => set('major')(e.target.value)}
-            />
-          </Field>
-          <Field label="자기소개" className="md:col-span-2">
-            <Textarea
-              value={values.introduction}
-              rows={4}
-              className="resize-none md:min-h-30"
-              onChange={(e) => set('introduction')(e.target.value)}
-            />
-          </Field>
+          <form.AppField name="major">
+            {(field) => <field.TextField label="전공" />}
+          </form.AppField>
+          <form.AppField name="introduction">
+            {(field) => (
+              <field.TextareaField
+                label="자기소개"
+                rows={4}
+                fieldClassName="md:col-span-2"
+                className="resize-none md:min-h-30"
+              />
+            )}
+          </form.AppField>
         </Section>
       </form>
 
