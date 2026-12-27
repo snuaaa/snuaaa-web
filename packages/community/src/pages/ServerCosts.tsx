@@ -410,6 +410,7 @@ export default function ServerCosts() {
       title="서버 비용"
       allowed={allowed}
       subtitle="AWS 청구 금액이 매달 자동으로 등록돼요."
+      gradeChip={false}
     >
       <div className="flex flex-col gap-5 md:gap-6">{body}</div>
       <ConfirmDialog

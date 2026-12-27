@@ -14,6 +14,8 @@ type AdminPageProps = {
   mobileAction?: ReactNode;
   /** Under the desktop title, e.g. 전체 120명. */
   subtitle?: ReactNode;
+  /** The 토성(6등급) 이상 chip beside the desktop title. */
+  gradeChip?: boolean;
   /** Tabs under the header. */
   tabs?: ReactNode;
   children: ReactNode;
@@ -29,6 +31,7 @@ export default function AdminPage({
   breadcrumb,
   mobileAction,
   subtitle,
+  gradeChip = true,
   tabs,
   children,
 }: AdminPageProps) {
@@ -54,9 +57,11 @@ export default function AdminPage({
               <p className="text-label font-normal text-fg-muted">{subtitle}</p>
             )}
           </div>
-          <span className="rounded-full bg-info-soft px-2.5 py-1 text-caption font-semibold text-navy-700">
-            토성(6등급) 이상
-          </span>
+          {gradeChip && (
+            <span className="rounded-full bg-info-soft px-2.5 py-1 text-caption font-semibold text-navy-700">
+              토성(6등급) 이상
+            </span>
+          )}
         </div>
       </div>
       {allowed ? (
