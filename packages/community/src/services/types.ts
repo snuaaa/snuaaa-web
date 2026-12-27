@@ -255,3 +255,37 @@ export type MemberContact = {
   /** When the member agreed to share it; null for members who joined before the consent. */
   privacy_agreed_at: string | null;
 };
+
+/** One month's server cost, taken from the AWS bill. */
+export type ServerCost = {
+  /** `YYYY-MM` */
+  month: string;
+  /** In won. */
+  amount: number;
+  note: string | null;
+  /** The settlement that pays it back; null while it is unsettled. */
+  settlement_id: number | null;
+};
+
+type SettlementMember = Pick<User, 'user_uuid' | 'username'>;
+
+/** A 확인 요청 for costs that were paid back. */
+export type ServerCostSettlement = {
+  id: number;
+  /** The 기수 that paid. */
+  generation: number | null;
+  /** Null for the ones brought over from the old sheet. */
+  requested_by: SettlementMember | null;
+  requested_at: string;
+  confirmed_by: SettlementMember | null;
+  /** Null until 운영진 confirm it. */
+  confirmed_at: string | null;
+};
+
+/** 서버 비용 (`GET server-costs`), newest first. */
+export type ServerCosts = {
+  costs: ServerCost[];
+  settlements: ServerCostSettlement[];
+  /** Where to pay the costs back to. */
+  account: string | null;
+};

@@ -95,6 +95,10 @@ const PROTECTED_ENDPOINTS = [
   'POST /api/officers/handover',
   'PUT /api/officers/:generation',
   'DELETE /api/officers/:generation',
+  'GET /api/server-costs',
+  'POST /api/server-costs/settlements',
+  'POST /api/server-costs/settlements/:id/confirm',
+  'DELETE /api/server-costs/settlements/:id',
 ];
 
 /** Endpoints that are public on purpose. */

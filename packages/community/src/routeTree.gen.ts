@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalculatorRouteImport } from './routes/calculator'
 import { Route as EquipmentRouteRouteImport } from './routes/equipment/route'
 import { Route as OfficersRouteImport } from './routes/officers'
+import { Route as AdminServerCostsRouteImport } from './routes/admin/server-costs'
 import { Route as AdminUserRouteImport } from './routes/admin/user'
 import { Route as AlbumAlbum_idRouteImport } from './routes/album/$album_id'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -55,6 +56,11 @@ const EquipmentRouteRoute = EquipmentRouteRouteImport.update({
 const OfficersRoute = OfficersRouteImport.update({
   id: '/officers',
   path: '/officers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminServerCostsRoute = AdminServerCostsRouteImport.update({
+  id: '/admin/server-costs',
+  path: '/admin/server-costs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminUserRoute = AdminUserRouteImport.update({
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/calculator': typeof CalculatorRoute
   '/officers': typeof OfficersRoute
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
+  '/admin/server-costs': typeof AdminServerCostsRoute
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calculator': typeof CalculatorRoute
   '/officers': typeof OfficersRoute
+  '/admin/server-costs': typeof AdminServerCostsRoute
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/calculator': typeof CalculatorRoute
   '/officers': typeof OfficersRoute
   '/equipment/admin': typeof EquipmentAdminRouteRouteWithChildren
+  '/admin/server-costs': typeof AdminServerCostsRoute
   '/admin/user': typeof AdminUserRoute
   '/album/$album_id': typeof AlbumAlbum_idRoute
   '/auth/login': typeof AuthLoginRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/officers'
     | '/equipment/admin'
+    | '/admin/server-costs'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calculator'
     | '/officers'
+    | '/admin/server-costs'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/officers'
     | '/equipment/admin'
+    | '/admin/server-costs'
     | '/admin/user'
     | '/album/$album_id'
     | '/auth/login'
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   EquipmentRouteRoute: typeof EquipmentRouteRouteWithChildren
   CalculatorRoute: typeof CalculatorRoute
   OfficersRoute: typeof OfficersRoute
+  AdminServerCostsRoute: typeof AdminServerCostsRoute
   AdminUserRoute: typeof AdminUserRoute
   AlbumAlbum_idRoute: typeof AlbumAlbum_idRoute
   AuthLoginRoute: typeof AuthLoginRoute
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/officers'
       fullPath: '/officers'
       preLoaderRoute: typeof OfficersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/server-costs': {
+      id: '/admin/server-costs'
+      path: '/admin/server-costs'
+      fullPath: '/admin/server-costs'
+      preLoaderRoute: typeof AdminServerCostsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/user': {
@@ -601,6 +621,7 @@ const rootRouteChildren: RootRouteChildren = {
   EquipmentRouteRoute: EquipmentRouteRouteWithChildren,
   CalculatorRoute: CalculatorRoute,
   OfficersRoute: OfficersRoute,
+  AdminServerCostsRoute: AdminServerCostsRoute,
   AdminUserRoute: AdminUserRoute,
   AlbumAlbum_idRoute: AlbumAlbum_idRoute,
   AuthLoginRoute: AuthLoginRoute,
