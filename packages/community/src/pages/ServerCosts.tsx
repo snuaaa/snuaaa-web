@@ -144,7 +144,7 @@ export default function ServerCosts() {
   const dialog = {
     request: {
       title: '확인을 요청할까요?',
-      description: `${won(asking?.amount ?? 0)}을 이체한 뒤에 눌러 주세요. 운영진이 입금을 확인하면 정산이 끝나요.`,
+      description: `${won(asking?.amount ?? 0)}을 이체한 뒤에 눌러 주세요. 운영진에게 메일로 알리고, 입금이 확인되면 정산이 끝나요.`,
       confirmLabel: '확인 요청',
     },
     confirm: {

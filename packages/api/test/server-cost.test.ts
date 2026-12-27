@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { SendEmailCommand } from '@aws-sdk/client-ses';
+import { sesMock } from './helpers/aws';
 import { api } from './helpers/request';
 import {
   bearer,
@@ -208,6 +210,38 @@ describe('settlements', () => {
         confirmed_at: expect.any(String),
       },
     ]);
+  });
+
+  it('mails the club about a request', async () => {
+    const officer = await createUser({ grade: 6, username: '임원' });
+    await createOfficerGeneration(92);
+    await createServerCost('2025-02', 2000);
+    await createServerCost('2025-01', 1000);
+
+    await request(officer, 900);
+    expect(sesMock.commandCalls(SendEmailCommand)).toHaveLength(0);
+    await request(officer, 3000);
+
+    const [mail, ...others] = sesMock.commandCalls(SendEmailCommand);
+    expect(others).toEqual([]);
+    const { Destination, Message } = mail.args[0].input;
+    expect(Destination?.ToAddresses).toEqual(['snuaaa@gmail.com']);
+    expect(Message?.Subject?.Data).toBe(
+      '[SNUAAA] 서버 비용 3,000원 입금 확인 요청',
+    );
+    const text = Message?.Body?.Text?.Data;
+    expect(text).toContain('임원 님이');
+    expect(text).toContain('기간: 2025-01 ~ 2025-02 (2개월)');
+    expect(text).toContain('정산 회기: 92대');
+  });
+
+  it('keeps the request when the mail fails', async () => {
+    sesMock.on(SendEmailCommand).rejects(new Error('SES is down'));
+    const officer = await createUser({ grade: 6 });
+    await createServerCost('2025-01', 1000);
+
+    expect((await request(officer, 1000)).status).toBe(200);
+    expect((await getCosts(officer)).body.settlements).toHaveLength(1);
   });
 
   it('refuses a request whose total is not the unsettled one', async () => {
