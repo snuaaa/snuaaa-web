@@ -7,11 +7,11 @@ export default function BrandMark() {
     <Link
       to="/"
       className="flex shrink-0 items-center gap-2.5 text-fg-on-brand"
-      aria-label="서울대 아마추어 천문회 홈"
+      aria-label="서울대학교 아마추어 천문회 홈"
     >
       <img src={logo} alt="" className="size-8" />
       <span className="text-base font-semibold tracking-[-0.2px]">
-        서울대 아마추어 천문회
+        서울대학교 아마추어 천문회
       </span>
     </Link>
   );
