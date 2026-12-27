@@ -251,6 +251,7 @@ export default function ContentDetail({
               onClick={toggleLike}
               disabled={liking}
               aria-pressed={liked}
+              aria-label={`추천 ${likeNum}`}
               className={cn(
                 'flex h-12 items-center gap-2 rounded-full border px-[22px] text-[15px] font-semibold transition-colors',
                 liked
@@ -266,7 +267,7 @@ export default function ContentDetail({
                 strokeWidth={1.8}
                 aria-hidden
               />
-              추천 {likeNum}
+              {likeNum}
             </button>
             {isDesktop ? (
               <Button

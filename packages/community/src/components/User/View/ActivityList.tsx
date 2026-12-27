@@ -207,11 +207,7 @@ function PhotoList({ userUuid, otherNickname, page, onPageChange }: ListProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-2 pt-3 md:px-7 md:pt-5">
-        <p className="px-4 text-caption text-fg-muted md:px-0">
-          사진을 열면 {otherNickname ? `${otherNickname}님이` : '내가'} 올린
-          사진 안에서 넘겨 볼 수 있어요
-        </p>
+      <div className="pt-3 md:px-7 md:pt-5">
         <ul className="grid grid-cols-3 gap-0.5 md:grid-cols-4 md:gap-2">
           {data.rows.map((photo) => (
             <li key={photo.content_id}>
