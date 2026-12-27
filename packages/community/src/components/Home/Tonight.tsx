@@ -120,7 +120,7 @@ export function TonightStrip() {
         </span>
         <ChevronRight className="size-4 shrink-0 text-navy-300" aria-hidden />
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title="오늘 밤">
+      <Sheet open={open} onOpenChange={setOpen} title="천문 정보">
         <div className="px-1 pb-2">
           <TonightDetails />
         </div>
@@ -145,7 +145,7 @@ export function TonightCard({ sky }: { sky?: Sky }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-body font-bold">오늘 밤</h2>
+          <h2 className="sr-only">천문 정보</h2>
           <span className="text-caption text-fg-on-brand-muted">
             {convertDateWithDay(new Date())} · 서울 기준
           </span>
