@@ -24,6 +24,7 @@ import { SIGNUP_ERRORS } from '~/services/AuthService';
 import { User } from '~/services/types';
 import UploadService from '~/services/UploadService';
 import { UpdateUserInfoRequest } from '~/services/UserService';
+import { formatMobile } from '~/utils/formatMobile';
 import AccountLayout from './AccountLayout';
 
 const FORM_ID = 'profile-form';
@@ -33,7 +34,7 @@ type Values = Required<Omit<UpdateUserInfoRequest, 'profile_path'>>;
 const initialValues = (user: User): Values => ({
   username: user.username ?? '',
   email: user.email ?? '',
-  mobile: user.mobile ?? '',
+  mobile: formatMobile(user.mobile ?? ''),
   aaa_no: user.aaa_no ?? '',
   col_no: user.col_no ?? '',
   major: user.major ?? '',
@@ -254,15 +255,7 @@ function Form({ user }: { user: User }) {
               '010-0000-0000처럼 입력해 주세요.',
             )}
           >
-            {(field) => (
-              <field.TextField
-                type="tel"
-                label="휴대폰"
-                required
-                autoComplete="tel"
-                placeholder="010-0000-0000"
-              />
-            )}
+            {(field) => <field.MobileField label="휴대폰" required />}
           </form.AppField>
         </Section>
 

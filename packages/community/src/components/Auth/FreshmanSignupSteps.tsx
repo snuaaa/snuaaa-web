@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
-import { Button, Field, Input } from '~/components/ui';
+import { Button, Field, Input, MobileInput } from '~/components/ui';
 import { cn } from '~/lib/utils';
 import {
   CLUB_ACCOUNT_NUMBER,
@@ -158,12 +158,9 @@ export function FreshmanInfoStep({
         </div>
       </Field>
       <Field label="휴대폰" required error={shown('mobile')}>
-        <Input
-          type="tel"
-          autoComplete="tel"
-          placeholder="010-0000-0000"
+        <MobileInput
           value={values.mobile}
-          onChange={(e) => set({ mobile: e.target.value.trim() })}
+          onValueChange={(mobile) => set({ mobile })}
         />
       </Field>
     </StepBody>

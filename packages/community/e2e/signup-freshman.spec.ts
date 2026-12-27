@@ -62,7 +62,7 @@ async function fillUpToFee(page: Page) {
   await textbox(page, '입학년도').fill('2026');
   await textbox(page, '학과').fill('물리천문학부');
   await textbox(page, 'SNU 메일').fill('hong');
-  await textbox(page, '휴대폰').fill('010-1234-5678');
+  await textbox(page, '휴대폰').fill('01012345678');
   // No profile photo or introduction here: 프로필 asks for them later.
   await expect(page.getByLabel('프로필 사진 선택')).toHaveCount(0);
   await page.getByRole('button', { name: '다음' }).click();

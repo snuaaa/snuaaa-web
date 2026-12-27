@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button, Field, Input } from '~/components/ui';
+import { Button, Field, Input, MobileInput } from '~/components/ui';
 import { cn } from '~/lib/utils';
 import {
   AAA_NO_PATTERN,
@@ -166,12 +166,9 @@ export function MemberInfoStep({
         />
       </Field>
       <Field label="휴대폰" required error={shown('mobile')}>
-        <Input
-          type="tel"
-          autoComplete="tel"
-          placeholder="010-0000-0000"
+        <MobileInput
           value={values.mobile}
-          onChange={(e) => set({ mobile: e.target.value.trim() })}
+          onValueChange={(mobile) => set({ mobile })}
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">

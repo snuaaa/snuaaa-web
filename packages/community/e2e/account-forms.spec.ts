@@ -162,7 +162,8 @@ test.describe('프로필', () => {
       'aria-invalid',
       'true',
     );
-    // Signing up takes a number without hyphens, so 프로필 does too.
+    // Saved without hyphens at signup; 프로필 puts them in.
+    await expect(field(page, '휴대폰')).toHaveValue('010-1234-5678');
     await expect(field(page, '휴대폰')).not.toHaveAttribute(
       'aria-invalid',
       'true',
@@ -179,7 +180,7 @@ test.describe('프로필', () => {
       {
         username: '홍길순',
         email: 'hong@snu.ac.kr',
-        mobile: '01012345678',
+        mobile: '010-1234-5678',
         aaa_no: '',
         col_no: '24',
         major: '물리천문학부',
@@ -189,6 +190,40 @@ test.describe('프로필', () => {
       },
     ]);
     await expect(field(page, '이름')).toHaveValue('홍길순');
+  });
+
+  test('휴대폰 번호에 하이픈을 넣어 주고, 중간을 고쳐도 커서가 튀지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/mypage/profile');
+    const mobile = field(page, '휴대폰');
+    await mobile.fill('');
+    await mobile.pressSequentially('010');
+    await expect(mobile).toHaveValue('010');
+    await mobile.pressSequentially('12345');
+    await expect(mobile).toHaveValue('010-1234-5');
+    await mobile.pressSequentially('678');
+    await expect(mobile).toHaveValue('010-1234-5678');
+
+    // Backspace from the end goes through the hyphens.
+    for (let i = 0; i < 5; i += 1) await mobile.press('Backspace');
+    await expect(mobile).toHaveValue('010-123');
+    await mobile.pressSequentially('45678');
+    await expect(mobile).toHaveValue('010-1234-5678');
+
+    // Replace the first middle digit, starting right after the hyphen.
+    await mobile.press('Home');
+    for (let i = 0; i < 5; i += 1) await mobile.press('ArrowRight');
+    await mobile.press('Backspace');
+    await expect(mobile).toHaveValue('010-2345-678');
+    await mobile.pressSequentially('9');
+    await expect(mobile).toHaveValue('010-9234-5678');
+
+    // Pasted without hyphens, and an older seven-digit number.
+    await mobile.fill('01098765432');
+    await expect(mobile).toHaveValue('010-9876-5432');
+    await mobile.fill('0111234567');
+    await expect(mobile).toHaveValue('011-123-4567');
   });
 
   test('다른 회원의 이메일이면 알려 주고, 바꿔서 저장할 수 있다', async ({

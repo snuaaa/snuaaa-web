@@ -1,15 +1,16 @@
 import { createFormHook, revalidateLogic } from '@tanstack/react-form';
 import { fieldContext, formContext } from './context';
-import { TextareaField, TextField } from './fields';
+import { MobileField, TextareaField, TextField } from './fields';
 
 /**
  * TanStack Form with the app's fields: `<form.AppField name="...">` hands its
- * child `field.TextField` and `field.TextareaField`.
+ * child `field.TextField`, `field.TextareaField` and `field.MobileField`.
  */
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     TextField,
     TextareaField,
+    MobileField,
   },
   formComponents: {},
   fieldContext,
