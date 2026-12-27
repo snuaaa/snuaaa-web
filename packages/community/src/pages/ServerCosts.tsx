@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ChevronDown, CircleCheck } from 'lucide-react';
 
 import AdminPage from '~/components/Admin/AdminPage';
 import {
@@ -21,6 +22,7 @@ import {
   useServerCosts,
 } from '~/hooks/queries/useServerCostQueries';
 import useAuth from '~/hooks/useAuth';
+import { cn } from '~/lib/utils';
 import type { ServerCost, ServerCostSettlement } from '~/services/types';
 
 const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`;
@@ -55,7 +57,54 @@ function describeSettlement(settlement: ServerCostSettlement) {
 const settlementTitle = ({ generation }: ServerCostSettlement) =>
   generation === null ? '정산' : `${generation}대`;
 
-function CostGroup({
+/** 2026년 7월 ~ 11월 for costs that come newest first. */
+function formatPeriod(costs: ServerCost[]) {
+  if (costs.length === 0) return '';
+  const last = costs[0].month;
+  const first = costs[costs.length - 1].month;
+  if (first === last) return formatMonth(first);
+  const end = formatMonth(last);
+  return `${formatMonth(first)} ~ ${
+    first.slice(0, 4) === last.slice(0, 4) ? end.split(' ')[1] : end
+  }`;
+}
+
+/** The newest month with every cost up to it confirmed, or undefined. */
+function settledThrough(costs: ServerCost[], confirmedIds: Set<number>) {
+  const isOpen = ({ settlement_id }: ServerCost) =>
+    settlement_id === null || !confirmedIds.has(settlement_id);
+  const oldestOpen = costs.filter(isOpen).pop();
+  // `costs` come newest first.
+  return costs.find(({ month }) => !oldestOpen || month < oldestOpen.month)
+    ?.month;
+}
+
+function CostList({ costs }: { costs: ServerCost[] }) {
+  return (
+    <ul className="flex flex-col divide-y divide-gray-100">
+      {costs.map(({ month, amount, note }) => (
+        <li
+          key={month}
+          className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5 md:px-5"
+        >
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-body">{formatMonth(month)}</span>
+            {note && <span className="text-caption text-fg-muted">{note}</span>}
+          </span>
+          <span className="shrink-0 text-body font-semibold tabular-nums">
+            {won(amount)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const cardClassName =
+  'overflow-hidden bg-surface md:rounded-xl md:border md:border-border';
+
+/** Costs still to settle: 정산 필요 or 확인 대기. Always open. */
+function OpenGroup({
   title,
   badge,
   description,
@@ -71,8 +120,8 @@ function CostGroup({
   return (
     <div role="region" aria-label={title} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 md:px-0">
-        <h2 className="text-heading">{title}</h2>
         {badge}
+        <h2 className="text-heading">{formatPeriod(costs)}</h2>
         <span className="ml-auto text-label font-normal text-fg-muted tabular-nums">
           {costs.length}개월 · {won(sum(costs))}
         </span>
@@ -80,28 +129,51 @@ function CostGroup({
           <p className="w-full text-caption text-fg-muted">{description}</p>
         )}
       </div>
-      <ul className="flex flex-col divide-y divide-gray-100 bg-surface md:overflow-hidden md:rounded-xl md:border md:border-border">
-        {costs.map(({ month, amount, note }) => (
-          <li
-            key={month}
-            className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5 md:px-5"
-          >
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-body">{formatMonth(month)}</span>
-              {note && (
-                <span className="text-caption text-fg-muted">{note}</span>
-              )}
-            </span>
-            <span className="shrink-0 text-body font-semibold tabular-nums">
-              {won(amount)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className={cardClassName}>
+        <CostList costs={costs} />
+      </div>
       {actions && (
         <div className="flex justify-end gap-2 px-4 md:px-0">{actions}</div>
       )}
     </div>
+  );
+}
+
+/** A confirmed settlement as one row that opens into its months. */
+function ConfirmedSettlement({
+  settlement,
+  costs,
+}: {
+  settlement: ServerCostSettlement;
+  costs: ServerCost[];
+}) {
+  const description = describeSettlement(settlement);
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-gray-50 md:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body">{formatPeriod(costs)}</span>
+          <span className="text-caption text-fg-muted">
+            {settlementTitle(settlement)} · {costs.length}개월
+          </span>
+        </span>
+        <span className="shrink-0 text-body tabular-nums">
+          {won(sum(costs))}
+        </span>
+        <ChevronDown
+          className="size-4 shrink-0 text-fg-muted transition-transform duration-(--duration-quick) ease-night group-open:rotate-180 motion-reduce:transition-none"
+          aria-hidden
+        />
+      </summary>
+      <div className="border-t border-gray-100 bg-bg">
+        {description && (
+          <p className="px-4 pt-3 text-caption text-fg-muted md:px-5">
+            {description}
+          </p>
+        )}
+        <CostList costs={costs} />
+      </div>
+    </details>
   );
 }
 
@@ -183,29 +255,48 @@ export default function ServerCosts() {
     const { costs, settlements, account } = data;
     const unsettled = costs.filter((cost) => cost.settlement_id === null);
     const amount = sum(unsettled);
-    const inSettlement = (id: number) =>
+    const inSettlement = ({ id }: ServerCostSettlement) =>
       costs.filter((cost) => cost.settlement_id === id);
+    const pending = settlements.filter(({ confirmed_at }) => !confirmed_at);
+    const confirmed = settlements.filter(({ confirmed_at }) => confirmed_at);
+    const settledMonth = settledThrough(
+      costs,
+      new Set(confirmed.map(({ id }) => id)),
+    );
 
     body = (
       <>
-        <div className="flex flex-col gap-3 bg-surface px-4 py-4 md:flex-row md:items-center md:justify-between md:rounded-xl md:border md:border-border md:px-5">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-label font-normal text-fg-muted">
-              정산 필요 금액
-            </span>
-            <span className="text-title tabular-nums">{won(amount)}</span>
-            {account && (
+        <div className={cardClassName}>
+          <div className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-5">
+            <div className="flex flex-col gap-0.5">
               <span className="text-label font-normal text-fg-muted">
-                {account}
+                정산 필요 금액
               </span>
-            )}
+              <span className="text-title tabular-nums">{won(amount)}</span>
+              <span className="text-label">
+                {unsettled.length > 0
+                  ? `${formatPeriod(unsettled)} (${unsettled.length}개월)`
+                  : '지금 이체할 비용이 없어요'}
+              </span>
+              {account && (
+                <span className="text-label font-normal text-fg-muted">
+                  {account}
+                </span>
+              )}
+            </div>
+            <Button
+              disabled={unsettled.length === 0}
+              onClick={() => setAsking({ action: 'request', amount })}
+            >
+              확인 요청
+            </Button>
           </div>
-          <Button
-            disabled={unsettled.length === 0}
-            onClick={() => setAsking({ action: 'request', amount })}
-          >
-            확인 요청
-          </Button>
+          {settledMonth && (
+            <p className="flex items-center gap-1.5 border-t border-gray-100 px-4 py-3 text-label text-success md:px-5">
+              <CircleCheck className="size-4 shrink-0" aria-hidden />
+              {formatMonth(settledMonth)}까지 정산 완료
+            </p>
+          )}
         </div>
         {costs.length === 0 && (
           <EmptyState
@@ -214,33 +305,31 @@ export default function ServerCosts() {
           />
         )}
         {unsettled.length > 0 && (
-          <CostGroup
-            title="정산 전"
-            badge={<Badge tone="danger">미정산</Badge>}
+          <OpenGroup
+            title="정산 필요"
+            badge={<Badge tone="danger">정산 필요</Badge>}
             costs={unsettled}
           />
         )}
-        {settlements.map((settlement) => {
-          const { id, confirmed_at, requested_by } = settlement;
-          const group = inSettlement(id);
+        {pending.map((settlement) => {
+          const { id, requested_by } = settlement;
+          const group = inSettlement(settlement);
           const target = { id, amount: sum(group) };
           const canCancel =
             isManager || requested_by?.user_uuid === user.user_uuid;
           return (
-            <CostGroup
+            <OpenGroup
               key={id}
-              title={settlementTitle(settlement)}
-              badge={
-                confirmed_at ? (
-                  <Badge tone="success">정산 완료</Badge>
-                ) : (
-                  <Badge tone="warning">확인 대기</Badge>
-                )
-              }
-              description={describeSettlement(settlement)}
+              title="확인 대기"
+              badge={<Badge tone="warning">확인 대기</Badge>}
+              description={[
+                settlementTitle(settlement),
+                describeSettlement(settlement),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               costs={group}
               actions={
-                !confirmed_at &&
                 canCancel && (
                   <>
                     <Button
@@ -266,6 +355,31 @@ export default function ServerCosts() {
             />
           );
         })}
+        {confirmed.length > 0 && (
+          <div
+            role="region"
+            aria-label="정산 완료"
+            className="flex flex-col gap-2 border-t border-border pt-5 md:pt-6"
+          >
+            <div className="flex items-center gap-2 px-4 md:px-0">
+              <h2>
+                <Badge tone="success">정산 완료</Badge>
+              </h2>
+              <span className="text-caption text-fg-muted">
+                누르면 월별 금액이 보여요
+              </span>
+            </div>
+            <div className={cn(cardClassName, 'divide-y divide-gray-100')}>
+              {confirmed.map((settlement) => (
+                <ConfirmedSettlement
+                  key={settlement.id}
+                  settlement={settlement}
+                  costs={inSettlement(settlement)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </>
     );
   }

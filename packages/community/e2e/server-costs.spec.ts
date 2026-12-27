@@ -107,14 +107,17 @@ test.describe('서버 비용', () => {
     await page.getByRole('link', { name: /서버 비용/ }).click();
     await expect(page).toHaveURL(/\/admin\/server-costs$/);
     await expect(page.getByText('테스트은행 000-000')).toBeVisible();
+    await expect(page.getByText('2025년 9월 ~ 10월 (2개월)')).toBeVisible();
+    await expect(page.getByText('2025년 5월까지 정산 완료')).toBeVisible();
     await expect(
-      page
-        .getByRole('region', { name: '정산 전' })
-        .getByText('2개월 · 2,700원'),
+      page.getByRole('region', { name: '정산 필요' }).getByText(/2,700원/),
     ).toBeVisible();
-    await expect(
-      page.getByRole('region', { name: '90대' }).getByText('정산 완료'),
-    ).toBeVisible();
+    // A settled one is folded until it is opened.
+    const done = page.getByRole('region', { name: '정산 완료' });
+    const doneMonth = done.locator('li');
+    await expect(doneMonth).toBeHidden();
+    await done.getByText('90대 · 1개월').click();
+    await expect(doneMonth).toBeVisible();
 
     await page.getByRole('button', { name: '확인 요청' }).click();
     await page
@@ -122,8 +125,10 @@ test.describe('서버 비용', () => {
       .getByRole('button', { name: '확인 요청' })
       .click();
 
-    const request = page.getByRole('region', { name: '91대' });
-    await expect(request.getByText('확인 대기')).toBeVisible();
+    const request = page.getByRole('region', { name: '확인 대기' });
+    await expect(request.getByText(/91대/)).toBeVisible();
+    // Not settled until 운영진 confirm it.
+    await expect(page.getByText('2025년 5월까지 정산 완료')).toBeVisible();
     await expect(request.getByText(/임원 요청/)).toBeVisible();
     expect(server.bodies).toEqual([{ amount: 2700 }]);
     await expect(
@@ -138,7 +143,7 @@ test.describe('서버 비용', () => {
       .getByRole('alertdialog')
       .getByRole('button', { name: '요청 취소' })
       .click();
-    await expect(page.getByRole('region', { name: '정산 전' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '정산 필요' })).toBeVisible();
   });
 
   test('운영진은 확인 완료로 바꾼다', async ({ page }) => {
@@ -146,16 +151,18 @@ test.describe('서버 비용', () => {
     await mockServerCosts(page, { requested: true });
 
     await page.goto('/admin/server-costs');
-    const request = page.getByRole('region', { name: '91대' });
+    const request = page.getByRole('region', { name: '확인 대기' });
     await request.getByRole('button', { name: '확인 완료' }).click();
     await page
       .getByRole('alertdialog')
       .getByRole('button', { name: '확인 완료' })
       .click();
 
-    await expect(request.getByText('정산 완료')).toBeVisible();
-    await expect(request.getByText(/운영 확인/)).toBeVisible();
-    await expect(request.getByRole('button')).toHaveCount(0);
+    await expect(request).toHaveCount(0);
+    await expect(page.getByText('2025년 10월까지 정산 완료')).toBeVisible();
+    const done = page.getByRole('region', { name: '정산 완료' });
+    await done.getByText('91대 · 2개월').click();
+    await expect(done.getByText(/운영 확인/)).toBeVisible();
   });
 
   test('요청이 거절되면 알려 준다', async ({ page }) => {
@@ -169,7 +176,7 @@ test.describe('서버 비용', () => {
       .getByRole('button', { name: '확인 요청' })
       .click();
     await expect(page.getByText(/처리하지 못했어요/)).toBeVisible();
-    await expect(page.getByRole('region', { name: '정산 전' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '정산 필요' })).toBeVisible();
   });
 
   for (const [who, grade] of [
