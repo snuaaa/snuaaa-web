@@ -122,10 +122,12 @@ describe('the monthly sync with the AWS bill', () => {
   it('adds last month first, then nothing twice', async () => {
     mockInvoices({ '2026-11': [invoice('14000.4')] });
 
-    expect(await syncServerCosts(new Date('2026-12-03T00:00:00Z'))).toEqual([
-      '2026-11',
-    ]);
-    expect(await syncServerCosts(new Date('2026-12-04T00:00:00Z'))).toEqual([]);
+    expect(
+      (await syncServerCosts(new Date('2026-12-03T00:00:00Z'))).saved,
+    ).toEqual(['2026-11']);
+    expect(
+      (await syncServerCosts(new Date('2026-12-04T00:00:00Z'))).saved,
+    ).toEqual([]);
     expect(await months()).toEqual([['2026-11', 14000]]);
   });
 
@@ -152,15 +154,52 @@ describe('the monthly sync with the AWS bill', () => {
     mockInvoices({ '2026-11': [invoice('1000')] });
     await syncServerCosts(new Date('2026-12-03T00:00:00Z'));
     mockInvoices({ '2026-11': [invoice('1000'), invoice('200')] });
-    expect(await syncServerCosts(new Date('2026-12-04T00:00:00Z'))).toEqual([
-      '2026-11',
-    ]);
+    expect(
+      (await syncServerCosts(new Date('2026-12-04T00:00:00Z'))).saved,
+    ).toEqual(['2026-11']);
     expect(await months()).toEqual([['2026-11', 1200]]);
+  });
+
+  it('stops when AWS throttles it, and goes on with the missing months', async () => {
+    const bills = {
+      '2026-09': [invoice('900')],
+      '2026-10': [invoice('1000')],
+      '2026-11': [invoice('1100')],
+    };
+    const now = new Date('2026-12-05T00:00:00Z');
+    const first = mockInvoices(bills, 2);
+    expect(await syncServerCosts(now)).toEqual({
+      saved: ['2026-11', '2026-10'],
+      throttled: true,
+    });
+    expect(first).toEqual(['2026-11', '2026-10', '2026-09']);
+
+    const second = mockInvoices(bills, 1);
+    expect(await syncServerCosts(now)).toEqual({
+      saved: ['2026-09'],
+      throttled: true,
+    });
+    expect(second[0]).toBe('2026-09');
+  });
+
+  it('reads only the latest unsettled months again', async () => {
+    const { id } = await createSettlement({ generation: 90 });
+    await createServerCost('2026-11', 1);
+    await createServerCost('2026-10', 1, { settlement_id: id });
+    await createServerCost('2026-09', 1);
+    await createServerCost('2026-08', 1);
+    const asked = mockInvoices({});
+    await syncServerCosts(new Date('2026-12-05T00:00:00Z'));
+    expect(asked).not.toContain('2026-10');
+    expect(asked).not.toContain('2026-08');
+    expect(asked.slice(-2)).toEqual(['2026-11', '2026-09']);
   });
 
   it('waits for a bill that is not issued yet', async () => {
     mockInvoices({});
-    expect(await syncServerCosts(new Date('2026-12-01T00:00:00Z'))).toEqual([]);
+    expect(
+      (await syncServerCosts(new Date('2026-12-01T00:00:00Z'))).saved,
+    ).toEqual([]);
     expect(await months()).toEqual([]);
   });
 
