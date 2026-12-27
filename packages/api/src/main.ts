@@ -26,7 +26,7 @@ Promise.resolve()
     createServer(app).listen(port, () =>
       console.log(`Server listening on port ${port}`),
     );
-    startServerCostSync();
+    void startServerCostSync();
   })
   .catch(async (e) => {
     console.error('Failed to start the server >> ', e);
