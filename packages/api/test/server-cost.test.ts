@@ -130,7 +130,8 @@ describe('the monthly sync with the AWS bill', () => {
   });
 
   it('fills every missing month since 2021-12', async () => {
-    await createServerCost('2026-10', 1000);
+    const { id } = await createSettlement({ generation: 90 });
+    await createServerCost('2026-10', 1000, { settlement_id: id });
     mockInvoices({
       '2021-11': [invoice('100')],
       '2021-12': [invoice('200')],
@@ -145,6 +146,16 @@ describe('the monthly sync with the AWS bill', () => {
       ['2026-10', 1000],
       ['2021-12', 200],
     ]);
+  });
+
+  it('corrects an unsettled month when AWS bills more later', async () => {
+    mockInvoices({ '2026-11': [invoice('1000')] });
+    await syncServerCosts(new Date('2026-12-03T00:00:00Z'));
+    mockInvoices({ '2026-11': [invoice('1000'), invoice('200')] });
+    expect(await syncServerCosts(new Date('2026-12-04T00:00:00Z'))).toEqual([
+      '2026-11',
+    ]);
+    expect(await months()).toEqual([['2026-11', 1200]]);
   });
 
   it('waits for a bill that is not issued yet', async () => {

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, CircleCheck } from 'lucide-react';
+import { ChevronDown, CircleCheck, Copy } from 'lucide-react';
 
 import AdminPage from '~/components/Admin/AdminPage';
 import {
@@ -68,6 +68,10 @@ function formatPeriod(costs: ServerCost[]) {
     first.slice(0, 4) === last.slice(0, 4) ? end.split(' ')[1] : end
   }`;
 }
+
+/** Just the number of `은행 000-000 예금주`, to paste into a transfer. */
+const accountNumber = (account: string) =>
+  account.match(/\d[\d-]*\d/)?.[0] ?? account;
 
 /** The newest month with every cost up to it confirmed, or undefined. */
 function settledThrough(costs: ServerCost[], confirmedIds: Set<number>) {
@@ -196,6 +200,15 @@ export default function ServerCosts() {
   const cancelSettlement = useCancelSettlement();
   const toast = useToast();
 
+  const copyAccount = async (account: string) => {
+    try {
+      await navigator.clipboard.writeText(accountNumber(account));
+      toast.show('계좌번호를 복사했어요');
+    } catch {
+      toast.show('계좌번호를 복사하지 못했어요');
+    }
+  };
+
   const submit = () => {
     if (!asking) return;
     const result = (message: string) => ({
@@ -279,8 +292,16 @@ export default function ServerCosts() {
                   : '지금 이체할 비용이 없어요'}
               </span>
               {account && (
-                <span className="text-label font-normal text-fg-muted">
+                <span className="flex items-center gap-1 text-label font-normal text-fg-muted">
                   {account}
+                  <button
+                    type="button"
+                    onClick={() => copyAccount(account)}
+                    aria-label="계좌번호 복사"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-gray-50 hover:text-fg"
+                  >
+                    <Copy className="size-4" aria-hidden />
+                  </button>
                 </span>
               )}
             </div>

@@ -1,4 +1,13 @@
-import { aliasedTable, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  aliasedTable,
+  and,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import { database, type Executor } from '../db/client';
 import { serverCost, serverCostSettlement, user } from '../db/schema';
 
@@ -39,9 +48,9 @@ export async function findSettlements(executor: Executor = database) {
     .orderBy(desc(serverCostSettlement.id));
 }
 
-/** Adds the month's cost unless the month has one. Returns how many rows
- *  were added (0 or 1). */
-export async function insertIfMissing(
+/** Adds the month's cost, or corrects its amount while it is unsettled.
+ *  Returns how many rows changed (0 or 1). */
+export async function saveUnsettled(
   month: string,
   amount: number,
   executor: Executor = database,
@@ -49,7 +58,14 @@ export async function insertIfMissing(
   const rows = await executor
     .insert(serverCost)
     .values({ month, amount })
-    .onConflictDoNothing({ target: serverCost.month })
+    .onConflictDoUpdate({
+      target: serverCost.month,
+      set: { amount },
+      setWhere: and(
+        isNull(serverCost.settlement_id),
+        ne(serverCost.amount, amount),
+      ),
+    })
     .returning({ month: serverCost.month });
   return rows.length;
 }

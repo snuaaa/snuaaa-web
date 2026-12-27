@@ -146,6 +146,21 @@ test.describe('서버 비용', () => {
     await expect(page.getByRole('region', { name: '정산 필요' })).toBeVisible();
   });
 
+  test('계좌번호만 복사한다', async ({ page }) => {
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    await signInWithGrade(page, 6);
+    await mockServerCosts(page);
+
+    await page.goto('/admin/server-costs');
+    await page.getByRole('button', { name: '계좌번호 복사' }).click();
+    await expect(page.getByText('계좌번호를 복사했어요')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      '000-000',
+    );
+  });
+
   test('운영진은 확인 완료로 바꾼다', async ({ page }) => {
     await signInWithGrade(page, 3);
     await mockServerCosts(page, { requested: true });

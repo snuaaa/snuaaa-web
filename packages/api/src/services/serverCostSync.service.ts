@@ -19,33 +19,36 @@ function report(error: unknown) {
 }
 
 /**
- * Adds the AWS bill of every past month since `FIRST_MONTH` that has no cost
- * yet. A month whose bill isn't issued yet is left for the next run, and one
- * that fails is reported without holding back the others. Answers the months
- * added, newest first.
+ * Saves the AWS bill of every past month since `FIRST_MONTH` that isn't in a
+ * settlement. Unsettled months are read again, because AWS can issue another
+ * invoice for a month later. A month whose bill isn't issued yet is left for
+ * the next run, and one that fails is reported without holding back the
+ * others. Answers the months added or corrected, newest first.
  */
 export async function syncServerCosts(now = new Date()): Promise<Month[]> {
   const accountId = process.env.AWS_ACCOUNT_ID;
   if (!accountId) return [];
 
-  const known = (await serverCosts.findAll()).map(({ month }) => month);
-  const added: Month[] = [];
+  const settled = (await serverCosts.findAll())
+    .filter(({ settlement_id }) => settlement_id !== null)
+    .map(({ month }) => month);
+  const saved: Month[] = [];
   for (let back = 1; monthBefore(now, back) >= FIRST_MONTH; back += 1) {
     const month = monthBefore(now, back);
-    if (known.includes(month)) continue;
+    if (settled.includes(month)) continue;
     try {
       const amount = await fetchBilledAmount(accountId, month);
       if (
         amount !== null &&
-        (await serverCosts.insertIfMissing(month, amount)) > 0
+        (await serverCosts.saveUnsettled(month, amount)) > 0
       ) {
-        added.push(month);
+        saved.push(month);
       }
     } catch (error) {
       report(error);
     }
   }
-  return added;
+  return saved;
 }
 
 /** Syncs now and once a day: AWS issues last month's bill in the first days
@@ -53,9 +56,9 @@ export async function syncServerCosts(now = new Date()): Promise<Month[]> {
 export function startServerCostSync() {
   const run = () =>
     syncServerCosts()
-      .then((added) => {
-        if (added.length > 0) {
-          console.log(`Added the server costs of ${added.join(', ')}`);
+      .then((saved) => {
+        if (saved.length > 0) {
+          console.log(`Saved the server costs of ${saved.join(', ')}`);
         }
       })
       .catch(report);
