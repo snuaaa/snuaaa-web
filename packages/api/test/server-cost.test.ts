@@ -129,11 +129,18 @@ describe('the monthly sync with the AWS bill', () => {
     expect(await months()).toEqual([['2026-11', 14000]]);
   });
 
-  it('fills the months missed since the first cost', async () => {
+  it('goes back to the first bill, over a gap and around known costs', async () => {
     await createServerCost('2026-10', 1000);
     mockInvoices({
-      '2026-09': [invoice('900')],
-      '2026-11': [invoice('1100')],
+      '2024-12': [invoice('100')], // three months without a bill after it: not reached
+      '2025-04': [invoice('400')],
+      '2025-07': [invoice('700')], // two months without a bill before it
+      '2025-08': [invoice('800')],
+      '2025-11': [invoice('110')],
+      '2026-02': [invoice('200')],
+      '2026-05': [invoice('500')],
+      '2026-08': [invoice('850')],
+      '2026-10': [invoice('9999')],
       '2026-12': [invoice('1200')],
     });
 
@@ -141,8 +148,24 @@ describe('the monthly sync with the AWS bill', () => {
 
     expect(await months()).toEqual([
       ['2026-12', 1200],
-      ['2026-11', 1100],
       ['2026-10', 1000],
+      ['2026-08', 850],
+      ['2026-05', 500],
+      ['2026-02', 200],
+      ['2025-11', 110],
+      ['2025-08', 800],
+      ['2025-07', 700],
+      ['2025-04', 400],
+    ]);
+  });
+
+  it('fills a long gap between known costs', async () => {
+    await createServerCost('2026-01', 100);
+    mockInvoices({ '2026-02': [invoice('200')] });
+    await syncServerCosts(new Date('2026-12-05T00:00:00Z'));
+    expect(await months()).toEqual([
+      ['2026-02', 200],
+      ['2026-01', 100],
     ]);
   });
 
