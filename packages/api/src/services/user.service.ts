@@ -10,7 +10,6 @@ import * as contactViews from '../repositories/contactViewLog.repository';
 import * as gradeLogs from '../repositories/gradeLog.repository';
 import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
-import { assertMember } from './permissions';
 import type { Actor } from './types';
 
 /** A member already has the email. */
@@ -351,9 +350,8 @@ export async function retrieveMyInfo(actor: Actor) {
   };
 }
 
-/** Another member's profile, or null for an unknown member. Members only. */
-export async function retrieveMemberProfile(actor: Actor, userUuid: string) {
-  assertMember(actor);
+/** Another member's profile, or null for an unknown member. */
+export async function retrieveMemberProfile(userUuid: string) {
   return users.findProfileByUuid(userUuid);
 }
 
@@ -388,9 +386,8 @@ export async function listMembers(actor: Actor, query: MemberListQuery) {
   return { userInfo: rows, count };
 }
 
-/** The first few members whose name contains the text. Members only. */
-export async function searchMembers(actor: Actor, name: string) {
-  assertMember(actor);
+/** The first few members whose name contains the text. */
+export async function searchMembers(name: string) {
   return users.searchByName(name, SEARCH_RESULT_COUNT);
 }
 

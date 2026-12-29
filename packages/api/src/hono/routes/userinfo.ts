@@ -111,17 +111,11 @@ export const userinfoRoutes = new Hono<AuthEnvironment>()
     if (!name) {
       throw new BadRequestError('name is required');
     }
-    return context.json({
-      success: true,
-      userList: await searchMembers(context.get('actor'), name),
-    });
+    return context.json({ success: true, userList: await searchMembers(name) });
   })
   .get('/:user_uuid', async (context) =>
     context.json({
       success: true,
-      userInfo: await retrieveMemberProfile(
-        context.get('actor'),
-        context.req.param('user_uuid'),
-      ),
+      userInfo: await retrieveMemberProfile(context.req.param('user_uuid')),
     }),
   );

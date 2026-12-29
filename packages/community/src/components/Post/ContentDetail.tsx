@@ -75,11 +75,10 @@ export default function ContentDetail({
   const isDesktop = useViewportSize() === ViewportSize.Desktop;
   const {
     authInfo: {
-      user: { user_id: myId, grade },
+      user: { user_id: myId },
     },
   } = useAuth();
   const isMine = post.author_id === myId;
-  const canComment = grade < 10;
 
   const [liked, setLiked] = useState(initialLiked);
   const [likeNum, setLikeNum] = useState(post.like_num);
@@ -290,17 +289,13 @@ export default function ContentDetail({
           </div>
         </article>
 
-        {canComment && (
-          <>
-            <div className="h-2 bg-gray-50 md:hidden" aria-hidden />
-            <CommentSection
-              contentId={post.content_id}
-              contentAuthorId={post.author_id}
-              initialCount={post.comment_num}
-              className="md:rounded-lg md:bg-surface md:shadow-sm"
-            />
-          </>
-        )}
+        <div className="h-2 bg-gray-50 md:hidden" aria-hidden />
+        <CommentSection
+          contentId={post.content_id}
+          contentAuthorId={post.author_id}
+          initialCount={post.comment_num}
+          className="md:rounded-lg md:bg-surface md:shadow-sm"
+        />
       </div>
 
       <Sheet

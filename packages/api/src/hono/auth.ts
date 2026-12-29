@@ -39,6 +39,11 @@ export const requireAuth = createMiddleware<AuthEnvironment>(
       throw new AuthenticationError('Token is not valid.');
     }
     const decoded = verified as JWTPayload;
+    // The guest login is gone, but a token it gave out (`_id` -1) stays
+    // signed for a day. Only members have an account.
+    if (!(decoded._id > 0)) {
+      throw new AuthenticationError('Token is not valid.');
+    }
 
     context.set('actor', decoded);
     Sentry.setUser({ id: decoded._id });

@@ -5,7 +5,6 @@ import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
-import { GUEST_ID } from './permissions';
 import {
   assertEmailFree,
   MEMBER_GRADE,
@@ -13,13 +12,6 @@ import {
   NICKNAME_MAX_LENGTH,
   generationOf,
 } from './user.service';
-
-const GUEST_IDENTITY: JWTPayload = {
-  _id: GUEST_ID,
-  grade: 10,
-  level: 0,
-  autoLogin: false,
-};
 
 const LOGIN_FAILED_MESSAGE = 'Login Info is not valid.';
 
@@ -30,21 +22,6 @@ const HASH_ROUNDS = 8;
 const LOGIN_ID = /^[a-zA-Z0-9]+$/;
 const LOGIN_ID_MAX_LENGTH = 16;
 const PASSWORD_MIN_LENGTH = 4;
-
-/** A guest's session: a token anyone may have, for the public pages. */
-export async function guestSession() {
-  return {
-    userInfo: {
-      user_id: GUEST_IDENTITY._id,
-      grade: GUEST_IDENTITY.grade,
-      level: GUEST_IDENTITY.level,
-      profile_path: null,
-      nickname: 'guest',
-    },
-    autoLogin: GUEST_IDENTITY.autoLogin,
-    token: await createToken(GUEST_IDENTITY),
-  };
-}
 
 /** Records the login unless the last one was less than an hour ago. */
 async function recordLogin(userId: number, lastLoginAt: Date | null) {
@@ -102,13 +79,9 @@ export async function logIn(
 
 /**
  * Renews the session of a valid token: the member's info, and a new token
- * with the grade and level now in the database. A guest gets a new guest
- * token. Throws 401 when the member left.
+ * with the grade and level now in the database. Throws 401 when the member left.
  */
 export async function checkSession(actor: JWTPayload) {
-  if (actor._id === GUEST_IDENTITY._id) {
-    return guestSession();
-  }
   const member = await users.findOwnInfo(actor._id);
   if (!member) {
     throw new AuthenticationError('Token is not valid.');

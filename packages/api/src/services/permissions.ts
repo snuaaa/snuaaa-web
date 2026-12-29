@@ -1,20 +1,6 @@
 import { AuthorizationError } from '../errors';
 import type { Actor } from './types';
 
-/** The `_id` in a guest's token. Guests have no `tb_user` row. */
-export const GUEST_ID = -1;
-
-/**
- * Throws 403 for a guest. Anyone can get a guest token without an account,
- * so what only members may see (such as other members' names) needs this
- * besides the token check.
- */
-export function assertMember(actor: Actor) {
-  if (actor._id === GUEST_ID) {
-    throw new AuthorizationError('Only members can do this');
-  }
-}
-
 /**
  * Whether the actor may edit or delete something: they wrote it, or their
  * grade is within the board's edit level (a lower grade means more

@@ -55,11 +55,9 @@ describe('GET /api/officers', () => {
     });
   });
 
-  it('is open to every grade, guests (10) included', async () => {
+  it('is open to every grade', async () => {
     await createOfficerGeneration(93);
-    for (const grade of [9, 10]) {
-      expect(await listGenerations(grade)).toHaveLength(1);
-    }
+    expect(await listGenerations(9)).toHaveLength(1);
   });
 });
 

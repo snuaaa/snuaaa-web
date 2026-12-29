@@ -7,7 +7,6 @@ import { validationHook } from '../errors';
 import {
   assertLoginIdFree,
   checkSession,
-  guestSession,
   logIn,
   signUp,
 } from '../../services/auth.service';
@@ -63,8 +62,8 @@ const freshmanSignupBody = z.object({
 const duplicateCheckBody = z.object({ check_id: z.unknown().optional() });
 
 /**
- * `/api/auth/...`: logging in (as a member or a guest), renewing the
- * session, signing up, and 신입생 가입 (`/signup/freshman`). Only `/check` needs a token.
+ * `/api/auth/...`: logging in, renewing the session, signing up, and
+ * 신입생 가입 (`/signup/freshman`). Only `/check` needs a token.
  */
 export const authRoutes = new Hono<AuthEnvironment>()
   .post(
@@ -93,11 +92,6 @@ export const authRoutes = new Hono<AuthEnvironment>()
       return context.json({ sucess: true, ...session });
     },
   )
-  .get('/login/guest', async (context) => {
-    const session = await guestSession();
-    setTokenCookie(context, session.token);
-    return context.json({ sucess: true, ...session });
-  })
   .post(
     '/signup',
     // The web uploads the profile photo after signing in

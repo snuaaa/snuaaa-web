@@ -104,20 +104,3 @@ test.describe('회원 전화번호', () => {
     });
   }
 });
-
-test('게스트에게는 회원만 볼 수 있다고 알려준다', async ({ page }) => {
-  await setToken(page, VALID_TOKEN);
-  await signInWithGrade(page, 10);
-  await page.route(`${API_ORIGIN}/api/userinfo/other-uuid`, (route) =>
-    route.fulfill({
-      status: 403,
-      json: { success: false, error: 'FORBIDDEN', message: 'Forbidden' },
-    }),
-  );
-
-  await page.goto('/userpage/other-uuid');
-
-  await expect(
-    page.getByRole('heading', { name: '회원만 볼 수 있어요' }),
-  ).toBeVisible();
-});

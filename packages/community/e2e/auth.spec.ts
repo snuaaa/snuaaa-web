@@ -44,13 +44,6 @@ test.describe('비로그인', () => {
     await expect(page).toHaveURL('/posts/all?page=2');
   });
 
-  test('게스트 로그인도 redirect로 돌아온다', async ({ page }) => {
-    await page.goto('/auth/login?redirect=%2Fequipment');
-    await page.getByRole('button', { name: '게스트로 둘러보기' }).click();
-
-    await expect(page).toHaveURL('/equipment');
-  });
-
   for (const redirect of [
     'https://example.com',
     '//example.com',
