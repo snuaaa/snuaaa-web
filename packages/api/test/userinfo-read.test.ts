@@ -221,6 +221,41 @@ describe('GET /api/userinfo/search/mini', () => {
   });
 });
 
+describe('a guest, whose token anyone can get', () => {
+  const guest = { user_id: -1, grade: 10, level: 0 } as User;
+
+  it("can't read a member's profile or search members by name", async () => {
+    const member = await createUser();
+
+    const responses = [
+      await get(guest, `/${member.user_uuid}`),
+      await get(guest, '/00000000-0000-4000-8000-000000000000'),
+      await get(guest, '/search/mini', { name: 'User' }),
+      await get(guest, '/all'),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({
+        success: false,
+        error: 'FORBIDDEN',
+      });
+      expect(JSON.stringify(response.body)).not.toContain(member.nickname);
+    }
+  });
+
+  it('is refused with the token the guest login answers', async () => {
+    const member = await createUser();
+    const login = await api().get('/api/auth/login/guest');
+
+    const response = await api()
+      .get(`/api/userinfo/${member.user_uuid}`)
+      .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(response.status).toBe(403);
+  });
+});
+
 describe('member reads after the move', () => {
   it('falls back to the default order and page for a sort column or limit it does not know', async () => {
     const staff = await createUser({ grade: 6 });

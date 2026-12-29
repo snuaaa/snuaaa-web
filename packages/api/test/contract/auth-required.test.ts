@@ -77,7 +77,6 @@ const PROTECTED_ENDPOINTS = [
   'DELETE /api/file/:file_id',
   'GET /api/equipment',
   'GET /api/equipment/category',
-  'GET /api/equipment/search',
   'POST /api/equipment',
   'PATCH /api/equipment',
   'DELETE /api/equipment/:id',

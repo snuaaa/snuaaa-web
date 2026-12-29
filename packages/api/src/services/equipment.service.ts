@@ -24,16 +24,13 @@ const categoryNotFound = () =>
   new NotFoundError('EQUIPMENT CATEGORY NOT FOUND');
 
 /**
- * The matching equipment, by category, then id, and how many there are.
- * Each one that is rented out carries its latest open rent: the renter
- * (`renter`, only the nickname unless `fullRenter`), `start_date` and
- * `end_date`, which the others leave out.
+ * The equipment, by category, then id, and how many there are. Each one
+ * that is rented out carries its latest open rent: the renter (`renter`,
+ * only the nickname), `start_date` and `end_date`, which the others leave
+ * out.
  */
-export async function listEquipment(
-  filter: equipments.EquipmentFilter = {},
-  { fullRenter = false } = {},
-) {
-  const rows = await equipments.list(filter);
+export async function listEquipment() {
+  const rows = await equipments.list();
   const open = await rents.listOpen(rows.map((row) => row.id));
   const openByEquipment = new Map(
     open.map((rent) => [rent.equipment_id, rent]),
@@ -43,11 +40,9 @@ export async function listEquipment(
     if (!rent) {
       return row;
     }
-    const renter =
-      rent.user && !fullRenter ? { nickname: rent.user.nickname } : rent.user;
     return {
       ...row,
-      renter: renter ?? undefined,
+      renter: rent.user ? { nickname: rent.user.nickname } : undefined,
       start_date: rent.start_date,
       end_date: rent.end_date ?? undefined,
     };

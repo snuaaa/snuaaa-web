@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, like } from 'drizzle-orm';
+import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { database, type Executor } from '../db/client';
 import { equipment } from '../db/schema';
 
@@ -31,33 +31,12 @@ export const equipmentJson = {
   deletedAt: equipment.deleted_at,
 };
 
-export type EquipmentFilter = {
-  categoryId?: number;
-  status?: string;
-  /** A case-sensitive part of the name. */
-  keyword?: string;
-};
-
-/** The matching (not deleted) equipment, by category, then id. */
-export async function list(
-  filter: EquipmentFilter = {},
-  executor: Executor = database,
-) {
+/** The (not deleted) equipment, by category, then id. */
+export async function list(executor: Executor = database) {
   return executor
     .select(equipmentJson)
     .from(equipment)
-    .where(
-      and(
-        isNull(equipment.deleted_at),
-        filter.categoryId === undefined
-          ? undefined
-          : eq(equipment.category_id, filter.categoryId),
-        filter.status ? eq(equipment.status, filter.status) : undefined,
-        filter.keyword
-          ? like(equipment.name, `%${filter.keyword}%`)
-          : undefined,
-      ),
-    )
+    .where(isNull(equipment.deleted_at))
     .orderBy(asc(equipment.category_id), asc(equipment.id));
 }
 

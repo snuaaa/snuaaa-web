@@ -5,6 +5,7 @@ import { AuthenticationError, BadRequestError, ConflictError } from '../errors';
 import * as users from '../repositories/user.repository';
 import { decrypt, encrypt, hashEmail } from '../utils/encryption';
 import { createToken, type JWTPayload } from '../utils/token';
+import { GUEST_ID } from './permissions';
 import {
   assertEmailFree,
   MEMBER_GRADE,
@@ -14,7 +15,7 @@ import {
 } from './user.service';
 
 const GUEST_IDENTITY: JWTPayload = {
-  _id: -1,
+  _id: GUEST_ID,
   grade: 10,
   level: 0,
   autoLogin: false,
