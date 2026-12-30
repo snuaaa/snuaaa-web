@@ -13,14 +13,6 @@ const member = {
   profile_path: '',
 };
 
-const guest = {
-  user_id: -1,
-  grade: 10,
-  level: 0,
-  profile_path: null,
-  nickname: 'guest',
-};
-
 type MockApi = {
   /** Every API call the page made, as `METHOD /path` (without `/api`). */
   requests: string[];
@@ -53,9 +45,6 @@ async function mockApi(page: Page, api: MockApi) {
       route.fulfill({ status, json: body });
     const token = request.headers().authorization?.replace(/^Bearer /, '');
 
-    if (path.startsWith('/auth/login/guest')) {
-      return json(200, { userInfo: guest, autoLogin: false, token: 'guest' });
-    }
     if (path.startsWith('/auth/login')) {
       return json(200, {
         userInfo: member,

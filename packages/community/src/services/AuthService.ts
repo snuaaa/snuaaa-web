@@ -63,20 +63,9 @@ export interface Auth {
   token: string;
 }
 
-type GuestUser = Pick<
-  User,
-  'user_id' | 'user_uuid' | 'grade' | 'level' | 'profile_path' | 'nickname'
->;
-
 type CheckTokenResponse = Auth;
 
 type LogInResponse = Auth;
-
-type GuestLogInResponse = {
-  userInfo: GuestUser;
-  autoLogin: false;
-  token: string;
-};
 
 const AuthService = {
   checkToken: function () {
@@ -97,10 +86,6 @@ const AuthService = {
 
   logIn: function (data: LogInRequest) {
     return API.post<LogInResponse>('auth/login/', data);
-  },
-
-  guestLogIn: function () {
-    return API.get<GuestLogInResponse>('auth/login/guest');
   },
 };
 

@@ -24,7 +24,7 @@ function LogIn() {
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
   const [autoLogin, setAutoLogin] = useState(true);
-  const [pending, setPending] = useState<'user' | 'guest' | null>(null);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
 
@@ -41,7 +41,7 @@ function LogIn() {
       setError('아이디와 비밀번호를 입력해 주세요');
       return;
     }
-    setPending('user');
+    setPending(true);
     setError(null);
     try {
       const { data } = await AuthService.logIn({ id, password, autoLogin });
@@ -54,20 +54,7 @@ function LogIn() {
           ? '아이디 또는 비밀번호가 맞지 않아요'
           : '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.',
       );
-      setPending(null);
-    }
-  };
-
-  const guestLogIn = async () => {
-    setPending('guest');
-    setError(null);
-    try {
-      const { token, autoLogin, userInfo } = await AuthService.guestLogIn();
-      completeLogIn(token, autoLogin, userInfo);
-    } catch (err) {
-      console.error(err);
-      setError('게스트로 들어가지 못했어요. 잠시 후 다시 시도해 주세요.');
-      setPending(null);
+      setPending(false);
     }
   };
 
@@ -153,21 +140,12 @@ function LogIn() {
           <Button
             type="submit"
             variant="accent"
-            loading={pending === 'user'}
-            disabled={pending !== null}
+            loading={pending}
+            disabled={pending}
             size="lg"
             className="md:bg-primary md:text-white md:hover:bg-primary-hover"
           >
             로그인
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={guestLogIn}
-            loading={pending === 'guest'}
-            disabled={pending !== null}
-            className="h-12 rounded-lg border-info bg-transparent text-[15px] text-white hover:bg-navy-900 md:border-gray-300 md:bg-surface md:text-fg md:hover:bg-gray-50"
-          >
-            게스트로 둘러보기
           </Button>
         </form>
 
