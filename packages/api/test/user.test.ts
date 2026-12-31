@@ -4,6 +4,7 @@ import {
   bearer,
   createUser,
   emailHashOf,
+  verifyEmail,
   type User,
 } from './helpers/factories';
 import {
@@ -33,8 +34,16 @@ const PROFILE = {
   introduction: 'Hello',
 };
 
-function edit(user: User, body: Record<string, unknown>) {
-  return api().patch('/api/user').set('Authorization', bearer(user)).send(body);
+const editUnverified = (user: User, body: Record<string, unknown>) =>
+  api().patch('/api/user').set('Authorization', bearer(user)).send(body);
+
+/** Edits the profile as the web does, with the email (if any) verified. */
+async function edit(user: User, body: Record<string, unknown>) {
+  const { email } = body;
+  return editUnverified(user, {
+    ...body,
+    ...(typeof email === 'string' && { emailToken: await verifyEmail(email) }),
+  });
 }
 
 describe('PATCH /api/user', () => {
@@ -106,14 +115,58 @@ describe('PATCH /api/user', () => {
     expect(await profileOf(user)).toEqual(before);
   });
 
-  it('saves the other fields of a member whose email was already shared', async () => {
+  it('saves the other fields of a member whose email was already shared, without verifying it', async () => {
     await createUser({ email: 'hong@example.com' });
     const user = await createUser({ grade: 8, email: 'hong@example.com' });
 
-    const response = await edit(user, PROFILE);
+    const response = await editUnverified(user, {
+      ...PROFILE,
+      email: 'Hong@example.com',
+    });
 
     expect(response.status).toBe(200);
     expect(await profileOf(user)).toMatchObject({ major: 'Physics' });
+  });
+
+  it.each([
+    ['no token', async () => undefined],
+    ["another email's token", () => verifyEmail('kim@example.com')],
+    [
+      'a token from over a day ago',
+      () =>
+        verifyEmail(PROFILE.email, new Date(Date.now() - 25 * 60 * 60 * 1000)),
+    ],
+  ])(
+    'answers 400 (2008) for a new email with %s, and saves nothing',
+    async (_case, tokenOf) => {
+      const user = await createUser({ grade: 8 });
+      const before = await profileOf(user);
+
+      const response = await editUnverified(user, {
+        ...PROFILE,
+        emailToken: await tokenOf(),
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        message: 'email is not verified',
+        code: 2008,
+      });
+      expect(await profileOf(user)).toEqual(before);
+    },
+  );
+
+  it('uses the token up', async () => {
+    const user = await createUser({ grade: 8 });
+    const emailToken = await verifyEmail(PROFILE.email);
+
+    const first = await editUnverified(user, { ...PROFILE, emailToken });
+    await edit(user, { email: 'other@example.com' });
+    const second = await editUnverified(user, { ...PROFILE, emailToken });
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(400);
+    expect(second.body.code).toBe(2008);
   });
 
   it('gives an email to only one of two members who take it at once', async () => {

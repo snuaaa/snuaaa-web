@@ -12,6 +12,7 @@ import {
   Toast,
   useToast,
 } from '~/components/ui';
+import { EmailVerification } from '~/components/Auth/EmailVerification';
 import useAuth from '~/hooks/useAuth';
 import {
   useMyUserInfo,
@@ -25,8 +26,12 @@ import { UpdateUserInfoRequest } from '~/services/UserService';
 import AccountLayout from './AccountLayout';
 
 const FORM_ID = 'profile-form';
+const EMAIL_TAKEN =
+  '다른 회원이 쓰고 있는 이메일이에요. 다른 이메일을 입력해 주세요.';
 
-type Values = Required<Omit<UpdateUserInfoRequest, 'profile_path'>>;
+type Values = Required<
+  Omit<UpdateUserInfoRequest, 'profile_path' | 'emailToken'>
+>;
 
 const initialValues = (user: User): Values => ({
   username: user.username ?? '',
@@ -68,6 +73,21 @@ function validate(values: Values) {
   };
 }
 
+/** Like the API, which ignores the case and the spaces around an email. */
+const sameEmail = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function saveFailure(code: unknown) {
+  switch (code) {
+    case SIGNUP_ERRORS.emailTaken:
+      return EMAIL_TAKEN;
+    case SIGNUP_ERRORS.emailNotVerified:
+      return '이메일 인증이 만료됐어요. 이메일을 다시 인증해 주세요.';
+    default:
+      return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+}
+
 function Section({
   title,
   className,
@@ -103,13 +123,17 @@ function Form({ user }: { user: User }) {
   const toast = useToast();
 
   const [values, setValues] = useState(() => initialValues(user));
+  const [emailToken, setEmailToken] = useState('');
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const errors = validate(values);
-  const valid = Object.values(errors).every((error) => !error);
+  const emailChanged = !sameEmail(values.email, user.email ?? '');
+  const valid =
+    Object.values(errors).every((error) => !error) &&
+    (!emailChanged || Boolean(emailToken));
   const error = (key: keyof typeof errors) =>
     touched ? errors[key] : undefined;
 
@@ -137,16 +161,18 @@ function Form({ user }: { user: User }) {
     setSaveError(null);
     try {
       // profile_path goes back as it was, so it isn't cleared.
-      await updateUser({ ...values, profile_path: user.profile_path });
+      await updateUser({
+        ...values,
+        ...(emailChanged && { emailToken }),
+        profile_path: user.profile_path,
+      });
+      setTouched(false);
       toast.show('프로필을 저장했어요');
     } catch (err) {
       console.error(err);
-      setSaveError(
-        isAxiosError(err) &&
-          err.response?.data?.code === SIGNUP_ERRORS.emailTaken
-          ? '다른 회원이 쓰고 있는 이메일이에요. 다른 이메일을 입력해 주세요.'
-          : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-      );
+      const code = isAxiosError(err) ? err.response?.data?.code : undefined;
+      if (code === SIGNUP_ERRORS.emailNotVerified) setEmailToken('');
+      setSaveError(saveFailure(code));
     }
   };
 
@@ -245,15 +271,30 @@ function Form({ user }: { user: User }) {
               onChange={(e) => set('username')(e.target.value)}
             />
           </Field>
-          <Field label="이메일" required error={error('email')}>
-            <Input
-              type="email"
-              value={values.email}
-              maxLength={30}
-              autoComplete="email"
-              onChange={(e) => set('email')(e.target.value)}
-            />
-          </Field>
+          <div className="flex flex-col gap-4">
+            <Field label="이메일" required error={error('email')}>
+              <Input
+                type="email"
+                value={values.email}
+                maxLength={30}
+                autoComplete="email"
+                onChange={(e) => {
+                  set('email')(e.target.value);
+                  setEmailToken('');
+                }}
+              />
+            </Field>
+            {emailChanged && (
+              <EmailVerification
+                email={values.email}
+                valid={!errors.email}
+                verified={Boolean(emailToken)}
+                onVerified={setEmailToken}
+                required={touched}
+                takenMessage={EMAIL_TAKEN}
+              />
+            )}
+          </div>
           <Field label="휴대폰" required error={error('mobile')}>
             <Input
               type="tel"

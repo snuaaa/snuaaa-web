@@ -9,6 +9,8 @@ export type UpdateUserInfoRequest = {
   username: string;
   aaa_no: string;
   email: string;
+  /** From the mailed code, when the email is a new one. */
+  emailToken?: string;
   mobile: string;
   major: string;
   col_no: string;

@@ -9,22 +9,24 @@ import * as verifications from '../repositories/emailVerification.repository';
 import * as users from '../repositories/user.repository';
 import { hashEmail, hashEmailCode } from '../utils/encryption';
 import { sendMail } from '../utils/mail';
-import { assertEmailFree, EMAIL_TAKEN_CODE } from './user.service';
 
 /*
- * 이메일 인증 on signup: `sendEmailCode` mails a 6-digit code,
- * `verifyEmailCode` answers a token for the right one, and the signup uses
- * the token up (`claimVerifiedEmail`) while it creates the account. The token
- * is a random string, not a JWT, so it can never pass as a login.
+ * 이메일 인증 on signup and when a member changes their email: `sendEmailCode`
+ * mails a 6-digit code, `verifyEmailCode` answers a token for the right one,
+ * and the signup or the profile edit uses the token up (`claimVerifiedEmail`)
+ * while it saves the email. The token is a random string, not a JWT, so it
+ * can never pass as a login.
  */
 
+/** A member already has the email. */
+export const EMAIL_TAKEN_CODE = 2004;
 /** Codes were sent to the email too often; wait before the next. */
 export const EMAIL_CODE_LIMIT_CODE = 2005;
 /** The code from the mail is wrong. */
 export const WRONG_EMAIL_CODE = 2006;
 /** The code expired or was answered wrong too often; send a new one. */
 export const EMAIL_CODE_EXPIRED_CODE = 2007;
-/** The signup's email isn't verified (or was too long ago). */
+/** The new email isn't verified (or was too long ago). */
 export const EMAIL_NOT_VERIFIED_CODE = 2008;
 
 const SECOND = 1000;
@@ -99,10 +101,10 @@ export async function sendEmailCode(input: string) {
   try {
     await sendMail({
       to: email,
-      subject: '[SNUAAA] 회원가입 인증번호를 알려드립니다.',
+      subject: '[SNUAAA] 이메일 인증번호를 알려드립니다.',
       text:
         `인증번호는 ${code}입니다.\n` +
-        `${CODE_LIFETIME_MINUTES}분 안에 회원가입 화면에 입력해 주세요.\n\n` +
+        `${CODE_LIFETIME_MINUTES}분 안에 인증번호를 요청한 화면에 입력해 주세요.\n\n` +
         '직접 요청하지 않으셨다면 이 메일을 무시해 주세요.',
     });
   } catch (error) {
@@ -113,9 +115,9 @@ export async function sendEmailCode(input: string) {
 }
 
 /**
- * Checks the code mailed to the email and answers the token the signup
- * needs. Throws 400 for a wrong (code 2006) or expired (2007) code, and 409
- * (2004) when a member already has the email.
+ * Checks the code mailed to the email and answers the token that saving the
+ * email needs. Throws 400 for a wrong (code 2006) or expired (2007) code,
+ * and 409 (2004) when a member already has the email.
  */
 export async function verifyEmailCode(input: string, code: string) {
   const email = parseEmail(input);
@@ -165,10 +167,22 @@ export async function verifyEmailCode(input: string, code: string) {
 }
 
 /**
- * Lets a signup take the email: throws 409 (code 2004) when a member has
- * it, and 400 (2008) unless the token was given for it in the last day. The
- * token is used up when the transaction commits, so a signup that fails can
- * be sent again with it.
+ * Throws 409 (code 2004) when a member has the email. Holds the email until
+ * the transaction ends, so two requests can't both find it free and both
+ * take it.
+ */
+async function assertEmailFree(emailHash: string, transaction: Transaction) {
+  await users.lockEmail(emailHash, transaction);
+  if (await users.isEmailTaken(emailHash, undefined, transaction)) {
+    throw new ConflictError('email is taken', { code: EMAIL_TAKEN_CODE });
+  }
+}
+
+/**
+ * Lets a signup or a profile edit take the email: throws 409 (code 2004) when
+ * a member has it, and 400 (2008) unless the token was given for it in the
+ * last day. The token is used up when the transaction commits, so a request
+ * that fails can be sent again with it.
  */
 export async function claimVerifiedEmail(
   email: string,
@@ -176,7 +190,7 @@ export async function claimVerifiedEmail(
   transaction: Transaction,
 ) {
   const emailHash = hashEmail(email);
-  await assertEmailFree(emailHash, undefined, transaction);
+  await assertEmailFree(emailHash, transaction);
   const verified =
     Boolean(token) &&
     (await verifications.consume(

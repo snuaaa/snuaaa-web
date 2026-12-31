@@ -27,6 +27,8 @@ const profileBody = z.object({
   col_no: column(8),
   major: column(32),
   email: column(64),
+  /** The token `/auth/signup/email/verify` answered for a new email. */
+  emailToken: z.string().max(64).optional(),
   mobile: column(16),
   introduction: z.string().nullish(),
   profile_path: column(256),
@@ -162,7 +164,8 @@ export const userRoutes = new Hono<AuthEnvironment>()
     '/',
     zValidator('json', profileBody, validationHook),
     async (context) => {
-      await updateMyProfile(context.get('actor'), context.req.valid('json'));
+      const { emailToken, ...profile } = context.req.valid('json');
+      await updateMyProfile(context.get('actor'), profile, emailToken);
       return context.json({ success: true });
     },
   )
