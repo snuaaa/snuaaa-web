@@ -141,6 +141,7 @@ describe('GET /api/user/list', () => {
     // The mobile number is encrypted, so it can't be searched.
     expect(await uuids({ q: '9999' })).toEqual([]);
     expect(await uuids({ q: d.id.toUpperCase() })).toEqual([d.user_uuid]);
+    expect(await uuids({ q: '26aaa-00' })).toEqual([a.user_uuid, c.user_uuid]);
   });
 
   it('reads % and _ in the text literally', async () => {

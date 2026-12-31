@@ -1,15 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Search } from 'lucide-react';
 
 import AdminPage from '~/components/Admin/AdminPage';
 import GradeSheet from '~/components/Admin/GradeSheet';
 import {
+  clubNumberYears,
+  KEYWORD_MAX_LENGTH,
+  type ClubNumberFilter,
+} from '~/components/Admin/memberFilter';
+import {
   canChangeGrade,
   canChangeGrades,
   canManageUsers,
+  USER_GRADES,
 } from '~/components/Layout/constants';
-import { Avatar, Pagination, Skeleton, Toast, useToast } from '~/components/ui';
+import {
+  Avatar,
+  Button,
+  Pagination,
+  Skeleton,
+  Toast,
+  useToast,
+} from '~/components/ui';
 import useAuth from '~/hooks/useAuth';
 import { useUserList } from '~/hooks/queries/useUserQueries';
 import { cn } from '~/lib/utils';
@@ -24,9 +37,15 @@ export type UserManagementSearch = {
   page?: number;
   sort?: UserSort;
   order?: SortOrder;
+  q?: string;
+  grade?: number;
+  club_no?: ClubNumberFilter;
 };
 
 const PAGE_SIZE = 20;
+const KEYWORD_DELAY_MILLISECONDS = 300;
+const filterClassName =
+  'h-10 w-full rounded-md border border-gray-300 bg-surface px-2.5 text-sm text-fg';
 
 const COLUMNS: { key: UserSort; label: string }[] = [
   { key: 'id', label: '아이디' },
@@ -117,7 +136,43 @@ function GradeChip({
 // Makes the row's link cover the whole row, so a button can sit on top.
 const stretchedLink = 'after:absolute after:inset-0 after:content-[""]';
 
-/** 회원 관리: every member, sortable, 20 a page. */
+/**
+ * The text in the search box, which reaches the URL (`keyword`) once typing
+ * pauses. A change of the URL from elsewhere, such as 뒤로, replaces the text.
+ */
+function useKeywordInput(keyword: string, onSearch: (keyword: string) => void) {
+  const [text, setText] = useState(keyword);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const sent = useRef(keyword);
+
+  useEffect(() => {
+    // Our own search arriving must not undo what was typed since.
+    if (keyword === sent.current) return;
+    clearTimeout(timer.current);
+    sent.current = keyword;
+    setText(keyword);
+  }, [keyword]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const type = (next: string) => {
+    setText(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const trimmed = next.trim();
+      if (trimmed === sent.current) return;
+      sent.current = trimmed;
+      onSearch(trimmed);
+    }, KEYWORD_DELAY_MILLISECONDS);
+  };
+  const clear = () => {
+    clearTimeout(timer.current);
+    sent.current = '';
+    setText('');
+  };
+  return { text, type, clear };
+}
+
+/** 회원 관리: the members, searchable, filterable and sortable, 20 a page. */
 function UserManagement() {
   const { authInfo } = useAuth();
   const myGrade = authInfo.user.grade;
@@ -143,20 +198,53 @@ function UserManagement() {
   const sort = search.sort ?? 'created_at';
   const order = search.order ?? 'DESC';
 
-  const { data, isLoading, isError } = useUserList(
+  const { q, grade, club_no: clubNumber } = search;
+  const filtered = Boolean(q || grade || clubNumber);
+
+  const { data, isLoading, isError, isPlaceholderData } = useUserList(
     {
-      sort: search.sort ?? '',
-      order: search.order ?? '',
+      sort: search.sort,
+      order: search.order,
+      q,
+      grade,
+      generation: clubNumber?.match(/^\d{2}/)?.[0],
+      hasAaaNo:
+        clubNumber === 'with'
+          ? true
+          : clubNumber === 'without'
+            ? false
+            : undefined,
       limit: PAGE_SIZE,
       offset: (page - 1) * PAGE_SIZE,
     },
     allowed,
   );
-  const users = data?.userInfo ?? [];
+  const users = data?.users ?? [];
   const count = data?.count ?? 0;
 
   const setSort = (next: UserSort, nextOrder: SortOrder) =>
-    navigate({ search: { sort: next, order: nextOrder } });
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        sort: next,
+        order: nextOrder,
+        page: undefined,
+      }),
+    });
+  const setFilter = (
+    patch: Pick<UserManagementSearch, 'q' | 'grade' | 'club_no'>,
+  ) =>
+    navigate({
+      search: (prev) => ({ ...prev, ...patch, page: undefined }),
+      replace: true,
+    });
+  const keyword = useKeywordInput(q ?? '', (next) =>
+    setFilter({ q: next || undefined }),
+  );
+  const resetFilters = () => {
+    keyword.clear();
+    setFilter({ q: undefined, grade: undefined, club_no: undefined });
+  };
   const clickColumn = (key: UserSort) =>
     setSort(key, sort === key && order === 'ASC' ? 'DESC' : 'ASC');
 
@@ -168,8 +256,77 @@ function UserManagement() {
   const status = isError
     ? '회원 목록을 불러오지 못했어요.'
     : !isLoading && users.length === 0
-      ? '회원이 없어요.'
+      ? filtered
+        ? '조건에 맞는 회원이 없어요.'
+        : '회원이 없어요.'
       : null;
+  const countText = `${filtered ? '검색 결과' : '전체'} ${count}명`;
+
+  const filters = (
+    <>
+      <label className="flex h-10 min-w-0 shrink-0 items-center gap-2 rounded-md border border-gray-300 bg-surface px-3 text-fg-muted md:flex-1">
+        <Search className="size-4 shrink-0" aria-hidden />
+        <span className="sr-only">회원 검색</span>
+        <input
+          type="search"
+          value={keyword.text}
+          maxLength={KEYWORD_MAX_LENGTH}
+          onChange={(e) => keyword.type(e.target.value)}
+          placeholder="이름, 아이디, 가입번호로 검색"
+          className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-gray-400 md:text-sm"
+        />
+      </label>
+      <div className="flex gap-2">
+        <label className="flex-1 md:flex-none">
+          <span className="sr-only">등급</span>
+          <select
+            value={grade ?? ''}
+            onChange={(e) =>
+              setFilter({ grade: Number(e.target.value) || undefined })
+            }
+            className={filterClassName}
+          >
+            <option value="">등급 전체</option>
+            {USER_GRADES.map((value) => (
+              <option key={value} value={value}>
+                {gradeAssigner(value)} {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex-1 md:flex-none">
+          <span className="sr-only">가입번호</span>
+          <select
+            value={clubNumber ?? ''}
+            onChange={(e) =>
+              setFilter({
+                club_no: (e.target.value as ClubNumberFilter) || undefined,
+              })
+            }
+            className={filterClassName}
+          >
+            <option value="">가입번호 전체</option>
+            <option value="with">가입번호 있음</option>
+            <option value="without">가입번호 없음</option>
+            {clubNumberYears().map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </label>
+        {filtered && (
+          <Button
+            variant="ghost"
+            onClick={resetFilters}
+            className="h-10 shrink-0 px-2.5"
+          >
+            초기화
+          </Button>
+        )}
+      </div>
+    </>
+  );
 
   const pagination = (
     <Pagination
@@ -185,15 +342,16 @@ function UserManagement() {
     <AdminPage
       title="회원 관리"
       allowed={allowed}
-      subtitle={`전체 ${count}명 · 제목을 누르면 정렬돼요${
+      subtitle={`${countText} · 제목을 누르면 정렬돼요${
         canAdjust ? ' · 등급을 누르면 바꿀 수 있어요' : ''
       }`}
     >
       {/* Mobile */}
       <div className="flex flex-col gap-2 px-4 pt-3 md:hidden">
+        {filters}
         <div className="flex items-center justify-between">
           <span className="text-label font-normal text-fg-muted">
-            전체 {count}명
+            {countText}
           </span>
           <div className="flex gap-1.5">
             <label>
@@ -231,7 +389,10 @@ function UserManagement() {
             {status}
           </p>
         ) : (
-          <ul className="overflow-hidden rounded-xl bg-surface shadow-sm">
+          <ul
+            aria-busy={isPlaceholderData}
+            className="overflow-hidden rounded-xl bg-surface shadow-sm aria-busy:opacity-60"
+          >
             {users.map((user) => (
               <li
                 key={user.user_uuid}
@@ -268,10 +429,12 @@ function UserManagement() {
 
       {/* Desktop */}
       <div className="hidden flex-col gap-4 md:flex">
+        <div className="flex items-center gap-2">{filters}</div>
         <div
           role="table"
           aria-label="회원 목록"
-          className="overflow-hidden rounded-xl border border-border bg-surface"
+          aria-busy={isPlaceholderData}
+          className="overflow-hidden rounded-xl border border-border bg-surface aria-busy:opacity-60"
         >
           <div
             role="row"
