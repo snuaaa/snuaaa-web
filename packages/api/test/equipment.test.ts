@@ -57,21 +57,6 @@ function equipmentJson(
   };
 }
 
-function userJson(user: User, overrides: Record<string, unknown> = {}) {
-  return {
-    user_id: user.user_id,
-    user_uuid: user.user_uuid,
-    nickname: user.nickname,
-    introduction: null,
-    grade: user.grade,
-    level: user.level,
-    profile_path: null,
-    profile_url: null,
-    deleted_at: null,
-    ...overrides,
-  };
-}
-
 /** The admin form's body for a new equipment. */
 function formBody(categoryId: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -131,53 +116,6 @@ describe('GET /api/equipment', () => {
 
     expect(response.body.equipInfo[0].renter).toEqual({
       nickname: renter.nickname,
-    });
-  });
-});
-
-describe('GET /api/equipment/search', () => {
-  it('returns every equipment with its renter in full when nothing is given, as the web asks', async () => {
-    const category = await createEquipmentCategory();
-    const renter = await createUser({ grade: 7 });
-    const rented = await createEquipment(category, { rent_status: 'RENTED' });
-    const free = await createEquipment(category);
-    await createRent(renter, rented);
-
-    const response = await api()
-      .get('/api/equipment/search')
-      .set(as(await createUser()));
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      equipCount: 2,
-      equipInfo: expect.arrayContaining([
-        {
-          ...equipmentJson(rented),
-          renter: userJson(renter),
-          start_date: expect.any(String),
-          end_date: expect.any(String),
-        },
-        equipmentJson(free),
-      ]),
-    });
-  });
-
-  it('filters by category, status and a case-sensitive part of the name', async () => {
-    const category = await createEquipmentCategory();
-    const other = await createEquipmentCategory();
-    const match = await createEquipment(category, { name: 'Big Dobsonian' });
-    await createEquipment(other, { name: 'Big Dobsonian' });
-    await createEquipment(category, { name: 'Big Dobsonian', status: 'LOST' });
-    await createEquipment(category, { name: 'big dobsonian' });
-
-    const response = await api()
-      .get('/api/equipment/search')
-      .query({ category_id: category.id, status: 'OK', keyword: 'Dob' })
-      .set(as(await createUser()));
-
-    expect(response.body).toEqual({
-      equipCount: 1,
-      equipInfo: [equipmentJson(match)],
     });
   });
 });
@@ -501,7 +439,7 @@ describe('equipment after the move', () => {
     expect(category).toBeDefined();
   });
 
-  it('answers 400 instead of 500 for a body or query the web never sends', async () => {
+  it('answers 400 instead of 500 for a body the web never sends', async () => {
     const manager = await admin();
     const category = await createEquipmentCategory();
 
@@ -515,14 +453,10 @@ describe('equipment after the move', () => {
         .patch('/api/equipment/category')
         .set(as(manager))
         .send({ name: 'Mounts' }),
-      api()
-        .get('/api/equipment/search')
-        .query({ category_id: 'abc' })
-        .set(as(manager)),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([
-      400, 400, 400, 400,
+      400, 400, 400,
     ]);
     expect(await equipmentCategoryRows()).toHaveLength(1);
   });

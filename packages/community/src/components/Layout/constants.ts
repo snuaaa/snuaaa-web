@@ -3,7 +3,7 @@ import type { OfficerGeneration, User } from '~/services/types';
 /** Grade that may rent equipment (lower is more privileged). */
 export const EQUIPMENT_GRADE = 7;
 
-/** 운영진 (지구, 3) and above may add, change or delete any 기수. */
+/** 운영진 (지구, 3) and above may change or delete any 기수. */
 export const OFFICERS_MANAGER_GRADE = 3;
 /** 현 회장 (목성, 5) may change their own 기수 and hand it over. */
 export const PRESIDENT_GRADE = 5;
@@ -58,6 +58,11 @@ export const OLD_SITE_URL = 'https://archive.snuaaa.net';
 
 /** 회원 관리 is for grade 6 and above, except 전회장 (4). */
 export const canManageUsers = (grade: number) => grade <= 6 && grade !== 4;
+
+/** 서버 비용 and its 확인 요청 are for the same grades as 회원 관리. */
+export const canSeeServerCosts = canManageUsers;
+/** 운영진 (지구, 3) and above confirm that server costs were paid back. */
+export const canConfirmSettlement = (grade: number) => grade <= 3;
 
 /** Grades a member can hold. There is no grade 2. */
 export const USER_GRADES = [1, 3, 4, 5, 6, 7, 8, 9];

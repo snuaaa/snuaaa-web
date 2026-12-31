@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1797908588337,
-      "tag": "0008_add_email_verification",
+      "when": 1798359389861,
+      "tag": "0008_add_server_costs",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798726469684,
+      "tag": "0009_add_email_verification",
       "breakpoints": true
     }
   ]

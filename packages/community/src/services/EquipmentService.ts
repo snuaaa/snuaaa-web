@@ -68,10 +68,6 @@ const EquipmentService = {
     return API.delete(`equipment/category/${id}`);
   },
 
-  searchList: function () {
-    return API.get<RetrieveEquipmentListResponse>('equipment/search');
-  },
-
   createEquipment: function (data: CreateEquipmentRequest) {
     return API.post<Equipment>('equipment/', data);
   },

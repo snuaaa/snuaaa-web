@@ -85,11 +85,9 @@ export default function OfficerMatchSummary({
                       aria-hidden
                     />
                     <span className="tabular-nums">{match.generation}대</span>
-                    {match.roles.length > 0 && (
-                      <span className="font-normal text-fg-on-brand-muted">
-                        {match.roles.join(', ')}
-                      </span>
-                    )}
+                    <span className="font-normal text-fg-on-brand-muted">
+                      {match.roles.join(', ')}
+                    </span>
                   </button>
                 </li>
               ))}

@@ -10,7 +10,7 @@ const OfficerService = {
   },
 
   /**
-   * Creates the 기수 or replaces its 회장 and roles. 운영진 any 기수, 현 회장
+   * Replaces the 회장 and roles of a 기수. 운영진 any 기수, 현 회장
    * only their own, the newest (`canSaveOfficers`).
    */
   saveOfficers: function (generation: number, input: OfficerInput) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { honoApp } from '../../src/hono/app';
 import { api } from '../helpers/request';
+import { bearer } from '../helpers/factories';
 import { testEnv } from '../env';
 
 /**
@@ -77,7 +78,6 @@ const PROTECTED_ENDPOINTS = [
   'DELETE /api/file/:file_id',
   'GET /api/equipment',
   'GET /api/equipment/category',
-  'GET /api/equipment/search',
   'POST /api/equipment',
   'PATCH /api/equipment',
   'DELETE /api/equipment/:id',
@@ -95,12 +95,15 @@ const PROTECTED_ENDPOINTS = [
   'POST /api/officers/handover',
   'PUT /api/officers/:generation',
   'DELETE /api/officers/:generation',
+  'GET /api/server-costs',
+  'POST /api/server-costs/settlements',
+  'POST /api/server-costs/settlements/:id/confirm',
+  'DELETE /api/server-costs/settlements/:id',
 ];
 
 /** Endpoints that are public on purpose. */
 const PUBLIC_ENDPOINTS = [
   'POST /api/auth/login',
-  'GET /api/auth/login/guest',
   'POST /api/auth/signup',
   'POST /api/auth/signup/dupcheck',
   'POST /api/auth/signup/freshman',
@@ -144,6 +147,18 @@ describe.each(PROTECTED_ENDPOINTS)('%s', (endpoint) => {
     );
 
     const authorization = `Bearer ${expired}`;
+    const res = await api()[method](url).set('Authorization', authorization);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({
+      success: false,
+      error: 'UNAUTHENTICATED',
+      message: 'Token is not valid.',
+    });
+  });
+
+  it('rejects a token of the guest login that is gone', async () => {
+    const authorization = bearer({ user_id: -1, grade: 10, level: 0 });
     const res = await api()[method](url).set('Authorization', authorization);
 
     expect(res.status).toBe(401);

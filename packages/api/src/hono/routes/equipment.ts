@@ -45,19 +45,6 @@ const equipmentFields = z.object({
   img_path: z.string().max(256).nullish(),
 });
 
-/** An empty query value means no filter, as it always has. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    schema.optional(),
-  );
-
-const searchQuery = z.object({
-  category_id: optional(z.coerce.number().int().max(2_147_483_647)),
-  status: optional(z.string()),
-  keyword: optional(z.string()),
-});
-
 const categoryName = z.string().max(256);
 
 /**
@@ -92,23 +79,6 @@ const returnBody = z.object({ photo_path: z.string().max(256).nullish() });
 export const equipmentRoutes = new Hono<AuthEnvironment>()
   .use(requireAuth)
   .get('/', async (context) => context.json(await listEquipment()))
-  .get(
-    '/search',
-    zValidator('query', searchQuery, validationHook),
-    async (context) => {
-      const query = context.req.valid('query');
-      return context.json(
-        await listEquipment(
-          {
-            categoryId: query.category_id,
-            status: query.status,
-            keyword: query.keyword,
-          },
-          { fullRenter: true },
-        ),
-      );
-    },
-  )
   .post(
     '/',
     adminOnly,

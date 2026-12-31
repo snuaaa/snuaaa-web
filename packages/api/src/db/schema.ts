@@ -357,3 +357,30 @@ export const emailVerification = pgTable('tb_email_verification', {
   verified_at: timestamp('verified_at', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).notNull(),
 });
+
+/**
+ * A 확인 요청 for the server costs a member paid back. `confirmed_at` is null
+ * until 운영진 confirm it. Nobody requested or confirmed the ones brought
+ * over from the old sheet.
+ */
+export const serverCostSettlement = pgTable('tb_server_cost_settlement', {
+  id: serial('id').primaryKey(),
+  /** The 기수 that paid. */
+  generation: integer('generation'),
+  requested_by: integer('requested_by'),
+  requested_at: timestamp('requested_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  confirmed_by: integer('confirmed_by'),
+  confirmed_at: timestamp('confirmed_at', { withTimezone: true }),
+});
+
+/** One month's server cost, unsettled while `settlement_id` is null. */
+export const serverCost = pgTable('tb_server_cost', {
+  /** `YYYY-MM` */
+  month: varchar('month', { length: 7 }).primaryKey(),
+  /** In won. */
+  amount: integer('amount').notNull(),
+  note: varchar('note', { length: 200 }),
+  settlement_id: integer('settlement_id'),
+});

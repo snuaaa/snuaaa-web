@@ -286,33 +286,6 @@ describe('GET /api/auth/check, in detail', () => {
     expect((await loginHistoryOf(recent)).stats).toHaveLength(0);
   });
 
-  it('answers a guest with a new guest token', async () => {
-    const response = await api()
-      .get('/api/auth/check')
-      .set('Authorization', bearer({ user_id: -1, grade: 10, level: 0 }));
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      success: true,
-      userInfo: {
-        user_id: -1,
-        grade: 10,
-        level: 0,
-        profile_path: null,
-        nickname: 'guest',
-      },
-      autoLogin: false,
-      token: expect.any(String),
-    });
-    expect(payloadOf(response.body.token)).toEqual({
-      _id: -1,
-      grade: 10,
-      level: 0,
-      autoLogin: false,
-      lifetime: ONE_DAY,
-    });
-  });
-
   it('rejects the token of a member who left', async () => {
     const user = await createUser();
     await softDeleteUser(user);
@@ -326,29 +299,12 @@ describe('GET /api/auth/check, in detail', () => {
   });
 });
 
-describe('GET /api/auth/login/guest', () => {
-  it('answers a guest token and sets the cookie', async () => {
+describe('the guest login that is gone', () => {
+  it('answers 404 and no token', async () => {
     const response = await api().get('/api/auth/login/guest');
 
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      sucess: true,
-      userInfo: {
-        user_id: -1,
-        grade: 10,
-        level: 0,
-        profile_path: null,
-        nickname: 'guest',
-      },
-      autoLogin: false,
-      token: expect.any(String),
-    });
-    expect(payloadOf(response.body.token)).toEqual(
-      expect.objectContaining({ _id: -1, grade: 10, autoLogin: false }),
-    );
-    expect(response.headers['set-cookie']).toEqual([
-      `token=${response.body.token}; Path=/`,
-    ]);
+    expect(response.status).toBe(404);
+    expect(response.headers['set-cookie']).toBeUndefined();
   });
 });
 

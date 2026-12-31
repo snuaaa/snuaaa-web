@@ -184,7 +184,7 @@ export default function PhotoDetailModal({
   const { boardsInfo } = useBoards();
   const {
     authInfo: {
-      user: { user_id: myId, grade },
+      user: { user_id: myId },
     },
   } = useAuth();
   const toast = useToast();
@@ -267,7 +267,6 @@ export default function PhotoDetailModal({
   const labelAlbum = labelPhoto?.parent;
   const isMine = photo?.author_id === myId;
   const isAlbumOwner = !!album && album.author_id === myId;
-  const canComment = grade < 10;
 
   const contextLabel = labelAlbum
     ? labelAlbum.title
@@ -437,15 +436,13 @@ export default function PhotoDetailModal({
                       </Link>
                     )}
                   </div>
-                  {canComment && (
-                    <CommentSection
-                      contentId={photoId}
-                      contentAuthorId={photo.author_id}
-                      initialCount={photo.comment_num}
-                      variant="panel"
-                      className="mt-4 border-t border-gray-100"
-                    />
-                  )}
+                  <CommentSection
+                    contentId={photoId}
+                    contentAuthorId={photo.author_id}
+                    initialCount={photo.comment_num}
+                    variant="panel"
+                    className="mt-4 border-t border-gray-100"
+                  />
                 </div>
                 <div className="flex items-center gap-2 border-t border-border px-4 py-3">
                   {likeButton('sm')}
@@ -529,17 +526,13 @@ export default function PhotoDetailModal({
                 </Link>
               )}
             </div>
-            {canComment && (
-              <>
-                <div className="h-2 shrink-0 bg-gray-50" aria-hidden />
-                <CommentSection
-                  contentId={photoId}
-                  contentAuthorId={photo.author_id}
-                  initialCount={photo.comment_num}
-                  variant="panel"
-                />
-              </>
-            )}
+            <div className="h-2 shrink-0 bg-gray-50" aria-hidden />
+            <CommentSection
+              contentId={photoId}
+              contentAuthorId={photo.author_id}
+              initialCount={photo.comment_num}
+              variant="panel"
+            />
           </>
         )}
       </>

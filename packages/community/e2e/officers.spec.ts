@@ -73,9 +73,7 @@ test.describe('임원진', () => {
     // Tapping a name finds every 기수 that person served in:
     // 박시원 was 92대 회장 and 91대 총무.
     await timeline.getByRole('button', { name: '박시원' }).first().click();
-    await expect(page.getByLabel('이름이나 직책으로 찾기')).toHaveValue(
-      '박시원',
-    );
+    await expect(page.getByLabel('이름으로 찾기')).toHaveValue('박시원');
     const found = page.getByRole('region', { name: '찾은 기록' });
     await expect(found).toContainText('2개 기수에서 찾았어요');
     await expect(
@@ -89,11 +87,31 @@ test.describe('임원진', () => {
     );
 
     await found.getByRole('button', { name: '지우기' }).click();
-    await expect(page.getByLabel('이름이나 직책으로 찾기')).toHaveValue('');
+    await expect(page.getByLabel('이름으로 찾기')).toHaveValue('');
     await expect(timeline.locator('mark')).toHaveCount(0);
   });
 
-  test('운영진은 기수를 직접 추가한다', async ({ page }) => {
+  test('이름으로만 찾고 직책이나 기수로는 찾지 않는다', async ({ page }) => {
+    await page.route(`${API_ORIGIN}/api/officers`, (route) =>
+      route.fulfill({ json: { success: true, generations } }),
+    );
+
+    await page.goto('/officers');
+    const found = page.getByRole('region', { name: '찾은 기록' });
+    const search = page.getByLabel('이름으로 찾기');
+    for (const query of ['총무', '92대']) {
+      await search.fill(query);
+      await expect(found).toContainText('찾는 임원이 없어요');
+    }
+    await search.fill('김민주');
+    await expect(
+      found.getByRole('button', { name: '93대 관측부장' }),
+    ).toBeVisible();
+  });
+
+  test('운영진은 지난 기수를 고치지만 새 기수를 직접 추가하지 않는다', async ({
+    page,
+  }) => {
     await signInAsManager(page);
     const saved: unknown[] = [];
     await page.route(`${API_ORIGIN}/api/officers**`, (route) => {
@@ -106,34 +124,31 @@ test.describe('임원진', () => {
     });
 
     await page.goto('/officers');
-    await page.getByRole('button', { name: '기수 추가' }).click();
-    const dialog = page.getByRole('dialog', { name: '기수 추가' });
-    // Starts from the next number and the latest 기수's roles.
-    await expect(
-      dialog.getByRole('textbox', { name: '기수', exact: true }),
-    ).toHaveValue('94');
+    await page.getByRole('button', { name: '92대 수정' }).click();
+    const dialog = page.getByRole('dialog', { name: '92대 수정' });
     await dialog
-      .getByRole('textbox', { name: '회장', exact: true })
-      .fill('홍길동');
-    await dialog.getByLabel('부회장 이름', { exact: true }).fill('김철수');
-    await dialog
-      .getByLabel('관측부장 이름', { exact: true })
+      .getByLabel('총무 이름', { exact: true })
       .fill('이영희, 박민수');
     await dialog.getByRole('button', { name: '저장' }).click();
 
     await expect(dialog).toBeHidden();
     expect(saved).toEqual([
       [
-        '/api/officers/94',
+        '/api/officers/92',
         {
-          president: '홍길동',
-          roles: [
-            { role: '부회장', names: ['김철수'] },
-            { role: '관측부장', names: ['이영희', '박민수'] },
-          ],
+          president: '박시원',
+          roles: [{ role: '총무', names: ['이영희', '박민수'] }],
         },
       ],
     ]);
+
+    // A new 기수 comes only from 회기 넘기기.
+    await expect(
+      page.getByRole('button', { name: '회기 넘기기' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: '기수 추가' })).toHaveCount(
+      0,
+    );
   });
 
   test('현 회장은 지금 기수만 고치고 지난 기수는 고칠 수 없다', async ({
@@ -148,11 +163,6 @@ test.describe('임원진', () => {
     const edit = page.getByRole('button', { name: '93대 수정' });
     await expect(edit).toBeVisible();
     await expect(page.getByRole('button', { name: '92대 수정' })).toHaveCount(
-      0,
-    );
-
-    // A new 기수 comes from 회기 넘기기, not by hand.
-    await expect(page.getByRole('button', { name: '기수 추가' })).toHaveCount(
       0,
     );
 
@@ -236,11 +246,9 @@ test.describe('임원진', () => {
     );
 
     await page.goto('/officers');
-    await page.getByRole('button', { name: '기수 추가' }).click();
-    const dialog = page.getByRole('dialog', { name: '기수 추가' });
-    await dialog
-      .getByRole('textbox', { name: '회장', exact: true })
-      .fill('홍길동');
+    await page.getByRole('button', { name: '93대 수정' }).click();
+    const dialog = page.getByRole('dialog', { name: '93대 수정' });
+    await dialog.getByLabel('부회장 이름', { exact: true }).fill('');
     await dialog.getByRole('button', { name: '저장' }).click();
 
     await expect(dialog.getByText('이름을 적어 주세요.').first()).toBeVisible();
