@@ -1,15 +1,11 @@
 import { useState } from 'react';
-import { ArrowRightLeft, Plus, Search } from 'lucide-react';
+import { ArrowRightLeft, Search } from 'lucide-react';
 import HandOverSheet from '~/components/Officers/HandOverSheet';
 import OfficerEditor from '~/components/Officers/OfficerEditor';
 import OfficerMatchSummary from '~/components/Officers/OfficerMatchSummary';
 import OfficerTimeline from '~/components/Officers/OfficerTimeline';
 import { findMatches } from '~/components/Officers/officerUtils';
-import {
-  canHandOver,
-  canSaveOfficers,
-  isOfficersManager,
-} from '~/components/Layout/constants';
+import { canHandOver, canSaveOfficers } from '~/components/Layout/constants';
 import {
   BackButton,
   Button,
@@ -25,8 +21,6 @@ import type { OfficerGeneration } from '~/services/types';
 
 const TITLE = '역대 임원진';
 const DESCRIPTION = '회장단과 임원진을 기수별로 모아 봐요.';
-
-type Editing = { generation?: OfficerGeneration } | null;
 
 function TimelineSkeleton() {
   return (
@@ -57,7 +51,7 @@ export default function Officers() {
   const { user } = useAuth().authInfo;
   const { data: generations = [], isLoading, isError, refetch } = useOfficers();
   const [query, setQuery] = useState('');
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState<OfficerGeneration>();
   const [handingOver, setHandingOver] = useState(false);
   const toast = useToast();
 
@@ -65,39 +59,21 @@ export default function Officers() {
   const canSave = (generation: number) =>
     canSaveOfficers(user, generation, latest);
   const editor = (generation: OfficerGeneration) =>
-    canSave(generation.generation)
-      ? () => setEditing({ generation })
-      : undefined;
+    canSave(generation.generation) ? () => setEditing(generation) : undefined;
   const matches = findMatches(generations, query);
 
-  // 운영진 may add any 기수 by hand; a new term starts with 회기 넘기기.
-  const actions = (
-    <>
-      {canHandOver(user, latest) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setHandingOver(true)}
-          disabled={isLoading}
-          className="text-fg-on-brand hover:bg-fg-on-brand/10"
-        >
-          <ArrowRightLeft aria-hidden />
-          회기 넘기기
-        </Button>
-      )}
-      {isOfficersManager(user.grade) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setEditing({})}
-          disabled={isLoading}
-          className="hidden text-fg-on-brand hover:bg-fg-on-brand/10 md:inline-flex"
-        >
-          <Plus aria-hidden />
-          기수 추가
-        </Button>
-      )}
-    </>
+  // A new 기수 starts only with 회기 넘기기.
+  const actions = canHandOver(user, latest) && (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setHandingOver(true)}
+      disabled={isLoading}
+      className="text-fg-on-brand hover:bg-fg-on-brand/10"
+    >
+      <ArrowRightLeft aria-hidden />
+      회기 넘기기
+    </Button>
   );
 
   const search = (
@@ -110,8 +86,8 @@ export default function Officers() {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="이름이나 직책으로 찾기"
-        aria-label="이름이나 직책으로 찾기"
+        placeholder="이름으로 찾기"
+        aria-label="이름으로 찾기"
         className="border-fg-on-brand/15 bg-surface-brand-raised pl-9 text-fg-on-brand placeholder:text-fg-on-brand-muted focus:border-accent focus:shadow-none"
       />
     </div>
@@ -188,10 +164,8 @@ export default function Officers() {
         {body}
       </div>
       <OfficerEditor
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        generation={editing?.generation}
-        generations={generations}
+        generation={editing}
+        onClose={() => setEditing(undefined)}
         onDone={toast.show}
       />
       <HandOverSheet

@@ -3,7 +3,7 @@ import type { OfficerGeneration, User } from '~/services/types';
 /** Grade that may rent equipment (lower is more privileged). */
 export const EQUIPMENT_GRADE = 7;
 
-/** 운영진 (지구, 3) and above may add, change or delete any 기수. */
+/** 운영진 (지구, 3) and above may change or delete any 기수. */
 export const OFFICERS_MANAGER_GRADE = 3;
 /** 현 회장 (목성, 5) may change their own 기수 and hand it over. */
 export const PRESIDENT_GRADE = 5;

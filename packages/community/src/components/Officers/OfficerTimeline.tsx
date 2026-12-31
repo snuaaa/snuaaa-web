@@ -159,7 +159,7 @@ export default function OfficerTimeline({
                       className="inline-flex flex-wrap items-baseline gap-x-1.5"
                     >
                       <span className="text-fg-on-brand-muted">
-                        <Highlight text={role.role} query={query} />
+                        {role.role}
                       </span>
                       {role.names.map((name, nameIndex) => (
                         <NameButton

@@ -18,7 +18,7 @@ export function parseNames(value: string) {
 
 export type OfficerMatch = { generation: number; roles: string[] };
 
-/** Where `query` shows up in each 기수: "회장", or the matching 직책. */
+/** The 직책 people named `query` held in each 기수; only names are searched. */
 export function findMatches(
   generations: OfficerGeneration[],
   query: string,
@@ -28,15 +28,10 @@ export function findMatches(
     const found = [
       ...(matches(president, query) ? ['회장'] : []),
       ...roles
-        .filter(
-          (role) =>
-            matches(role.role, query) ||
-            role.names.some((name) => matches(name, query)),
-        )
+        .filter((role) => role.names.some((name) => matches(name, query)))
         .map((role) => role.role),
     ];
-    if (found.length === 0 && !matches(`${generation}대`, query)) return [];
-    return [{ generation, roles: found }];
+    return found.length > 0 ? [{ generation, roles: found }] : [];
   });
 }
 
