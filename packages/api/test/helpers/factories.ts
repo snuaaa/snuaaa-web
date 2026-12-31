@@ -1,5 +1,11 @@
 import bcrypt from 'bcryptjs';
-import { createHmac, hkdfSync, randomUUID } from 'crypto';
+import {
+  createHash,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  randomUUID,
+} from 'crypto';
 import jwt from 'jsonwebtoken';
 import { insert } from './sql';
 import { testEnv } from '../env';
@@ -51,6 +57,22 @@ export function emailHashOf(email: string) {
   return createHmac('sha256', Buffer.from(key))
     .update(email.toLowerCase())
     .digest('hex');
+}
+
+/**
+ * Marks the email as verified with a mailed code, and answers the
+ * `emailToken` a signup sends for it.
+ */
+export async function verifyEmail(email: string, verifiedAt = new Date()) {
+  const token = randomBytes(32).toString('base64url');
+  await insert('tb_email_verification', {
+    email_hash: emailHashOf(email),
+    code_hash: 'used',
+    token_hash: createHash('sha256').update(token).digest('hex'),
+    verified_at: verifiedAt,
+    created_at: verifiedAt,
+  });
+  return token;
 }
 
 export async function createUser(overrides: UserOverrides = {}) {

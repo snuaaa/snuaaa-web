@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto';
-import { withTransaction } from '../db/transaction';
+import { withTransaction, type Transaction } from '../db/transaction';
 import {
   BadRequestError,
   ConflictError,
@@ -9,13 +9,13 @@ import * as verifications from '../repositories/emailVerification.repository';
 import * as users from '../repositories/user.repository';
 import { hashEmail, hashEmailCode } from '../utils/encryption';
 import { sendMail } from '../utils/mail';
-import { EMAIL_TAKEN_CODE } from './user.service';
+import { assertEmailFree, EMAIL_TAKEN_CODE } from './user.service';
 
 /*
- * 이메일 인증 on signup: `sendEmailCode` mails a 6-digit code, and
- * `verifyEmailCode` answers a token for the right one, for the signup to
- * send. The signups don't ask for it yet. The token is a random string, not
- * a JWT, so it can never pass as a login.
+ * 이메일 인증 on signup: `sendEmailCode` mails a 6-digit code,
+ * `verifyEmailCode` answers a token for the right one, and the signup uses
+ * the token up (`claimVerifiedEmail`) while it creates the account. The token
+ * is a random string, not a JWT, so it can never pass as a login.
  */
 
 /** Codes were sent to the email too often; wait before the next. */
@@ -24,6 +24,8 @@ export const EMAIL_CODE_LIMIT_CODE = 2005;
 export const WRONG_EMAIL_CODE = 2006;
 /** The code expired or was answered wrong too often; send a new one. */
 export const EMAIL_CODE_EXPIRED_CODE = 2007;
+/** The signup's email isn't verified (or was too long ago). */
+export const EMAIL_NOT_VERIFIED_CODE = 2008;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -38,7 +40,9 @@ const MAX_WRONG_ATTEMPTS = 5;
 /** Between two codes to one email. The web counts down the same time. */
 const SEND_INTERVAL = MINUTE;
 const MAX_CODES_PER_HOUR = 5;
-/** Longer than a code lives. */
+/** Long enough to pay the fee and find a member after verifying. */
+const TOKEN_LIFETIME = 24 * HOUR;
+/** Longer than a code and its token live. */
 const KEEP_FOR = 2 * 24 * HOUR;
 
 const hashToken = (token: string) =>
@@ -158,4 +162,32 @@ export async function verifyEmailCode(input: string, code: string) {
     throw failure;
   }
   return token;
+}
+
+/**
+ * Lets a signup take the email: throws 409 (code 2004) when a member has
+ * it, and 400 (2008) unless the token was given for it in the last day. The
+ * token is used up when the transaction commits, so a signup that fails can
+ * be sent again with it.
+ */
+export async function claimVerifiedEmail(
+  email: string,
+  token: string | undefined,
+  transaction: Transaction,
+) {
+  const emailHash = hashEmail(email);
+  await assertEmailFree(emailHash, undefined, transaction);
+  const verified =
+    Boolean(token) &&
+    (await verifications.consume(
+      emailHash,
+      hashToken(token!),
+      new Date(Date.now() - TOKEN_LIFETIME),
+      transaction,
+    ));
+  if (!verified) {
+    throw new BadRequestError('email is not verified', {
+      code: EMAIL_NOT_VERIFIED_CODE,
+    });
+  }
 }
