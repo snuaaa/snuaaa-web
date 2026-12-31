@@ -83,6 +83,17 @@ const UserService = {
     return API.post('userinfo/find/pw', data);
   },
 
+  /**
+   * Members whose name, nickname or login id contains the text, with their
+   * login id. For 임원진 (grade 1–6 but 4); `searchMini` is for everyone
+   * and leaves the login id out.
+   */
+  searchForStaff: function (text: string) {
+    return API.get<{ users: User[]; count: number }>('user/list', {
+      params: { q: text, sort: 'user_id', order: 'ASC', limit: 10 },
+    });
+  },
+
   searchMini: function (name: string) {
     return API.get<{ userList: User[] }>(`userinfo/search/mini?name=${name}`);
   },

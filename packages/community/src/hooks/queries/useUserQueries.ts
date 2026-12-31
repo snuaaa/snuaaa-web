@@ -124,3 +124,10 @@ export function useSearchMini() {
     mutationFn: (name: string) => UserService.searchMini(name),
   });
 }
+
+/** Like `useSearchMini`, but with login ids, for 임원진 only. */
+export function useSearchMembersForStaff() {
+  return useMutation({
+    mutationFn: (text: string) => UserService.searchForStaff(text),
+  });
+}

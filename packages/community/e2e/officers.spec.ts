@@ -193,7 +193,9 @@ test.describe('임원진', () => {
     );
   });
 
-  test('현 회장은 새 회장을 골라 회기를 넘긴다', async ({ page }) => {
+  test('현 회장은 동명이인을 아이디로 구별해 회기를 넘긴다', async ({
+    page,
+  }) => {
     const handedOver: unknown[] = [];
     await page.route(`${API_ORIGIN}/api/officers**`, (route) => {
       const request = route.request();
@@ -203,18 +205,27 @@ test.describe('임원진', () => {
       }
       return route.fulfill({ json: { success: true, generations } });
     });
-    await page.route(`${API_ORIGIN}/api/userinfo/search/mini**`, (route) =>
+    await page.route(`${API_ORIGIN}/api/user/list**`, (route) =>
       route.fulfill({
         json: {
           success: true,
-          userList: [
+          users: [
+            {
+              user_uuid: 'other-uuid',
+              id: 'hong',
+              username: '홍길동',
+              nickname: '25홍길동',
+              profile_path: '',
+            },
             {
               user_uuid: 'next-uuid',
+              id: 'gildong',
               username: '홍길동',
-              nickname: 'gildong',
+              nickname: '25홍길동',
               profile_path: '',
             },
           ],
+          count: 2,
         },
       }),
     );
@@ -226,11 +237,12 @@ test.describe('임원진', () => {
     const submit = dialog.getByRole('button', { name: '94대로 넘기기' });
     await expect(submit).toBeDisabled();
 
-    await dialog.getByPlaceholder('이름').fill('홍길');
-    await dialog
-      .getByRole('list', { name: '회원 검색 결과' })
-      .getByRole('button', { name: /홍길동/ })
-      .click();
+    await dialog.getByPlaceholder('이름 또는 아이디').fill('홍길');
+    const results = dialog.getByRole('list', { name: '회원 검색 결과' });
+    await expect(results.getByRole('button')).toHaveCount(2);
+    await expect(results).toContainText('25홍길동(hong)');
+    await results.getByRole('button', { name: /\(gildong\)/ }).click();
+    await expect(dialog).toContainText('25홍길동(gildong)');
     await expect(dialog).toContainText('홍길동 님은 목성(현 회장)이 되고');
     await submit.click();
 
