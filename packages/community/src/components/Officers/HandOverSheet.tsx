@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { Avatar, Button, Field, Input, Sheet } from '~/components/ui';
 import { useHandOver } from '~/hooks/queries/useOfficerQueries';
-import { useSearchMini } from '~/hooks/queries/useUserQueries';
+import { useSearchMembersForStaff } from '~/hooks/queries/useUserQueries';
 import type { OfficerGeneration, User } from '~/services/types';
 
 /** Waits this long after typing before searching members. */
@@ -15,6 +15,17 @@ type HandOverSheetProps = {
   latest?: OfficerGeneration;
   onDone: (message: string) => void;
 };
+
+/** `25홍길동(gildong)`: the login id tells apart members with the same name,
+ * so a long nickname is cut instead of the id. */
+function NicknameWithId({ user }: { user: User }) {
+  return (
+    <span className="flex min-w-0 font-normal text-fg-muted">
+      <span className="truncate">{user.nickname}</span>
+      {user.id && <span className="shrink-0">({user.id})</span>}
+    </span>
+  );
+}
 
 /**
  * 회기 넘기기: pick the next 회장 from the members. 현 회장 becomes 화성,
@@ -34,7 +45,7 @@ function HandOverForm({
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<User>();
   const [results, setResults] = useState<User[]>([]);
-  const { mutateAsync: searchUsers } = useSearchMini();
+  const { mutateAsync: searchUsers } = useSearchMembersForStaff();
   const handOver = useHandOver();
   const next = (latest?.generation ?? 0) + 1;
 
@@ -48,7 +59,7 @@ function HandOverForm({
     const timer = setTimeout(async () => {
       try {
         const res = await searchUsers(query);
-        if (active) setResults(res.userList);
+        if (active) setResults(res.users);
       } catch (err) {
         console.error(err);
       }
@@ -98,11 +109,9 @@ function HandOverForm({
             <span className="text-label">새 회장</span>
             <div className="flex h-12 items-center gap-2.5 rounded-md border border-border px-3">
               <Avatar user={picked} size={28} />
-              <span className="min-w-0 flex-1 truncate text-body font-semibold">
-                {picked.username}
-                <span className="ml-1.5 font-normal text-fg-muted">
-                  {picked.nickname}
-                </span>
+              <span className="flex min-w-0 flex-1 gap-1.5 text-body font-semibold">
+                <span className="shrink-0">{picked.username}</span>
+                <NicknameWithId user={picked} />
               </span>
               <button
                 type="button"
@@ -115,7 +124,10 @@ function HandOverForm({
             </div>
           </div>
         ) : (
-          <Field label="새 회장" hint="이름으로 회원을 찾아 골라 주세요.">
+          <Field
+            label="새 회장"
+            hint="이름이나 아이디로 회원을 찾아 골라 주세요."
+          >
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-500"
@@ -123,7 +135,8 @@ function HandOverForm({
               />
               <Input
                 autoComplete="off"
-                placeholder="이름"
+                placeholder="이름 또는 아이디"
+                maxLength={32}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className="pl-9"
@@ -141,9 +154,9 @@ function HandOverForm({
                   className="flex min-h-12 w-full items-center gap-2.5 rounded-md px-2 text-left hover:bg-gray-50"
                 >
                   <Avatar user={user} size={28} />
-                  <span className="truncate text-body">{user.username}</span>
-                  <span className="truncate text-label font-normal text-fg-muted">
-                    {user.nickname}
+                  <span className="shrink-0 text-body">{user.username}</span>
+                  <span className="flex min-w-0 text-label">
+                    <NicknameWithId user={user} />
                   </span>
                 </button>
               </li>
