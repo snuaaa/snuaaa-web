@@ -56,6 +56,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** The client asked too often and should wait. */
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Too many requests', options?: AppErrorOptions) {
+    super(429, 'TOO_MANY_REQUESTS', message, options);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(message = 'Conflict', options?: AppErrorOptions) {
     super(409, 'CONFLICT', message, options);

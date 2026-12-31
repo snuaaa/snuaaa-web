@@ -768,7 +768,7 @@ export async function findEmailHash(
 
 /**
  * Takes a transaction-level lock on the email, so two requests can't both
- * find it free and both take it.
+ * find it free and both take it, or answer its code at once.
  */
 export async function lockEmail(emailHash: string, executor: Executor) {
   await executor.execute(
