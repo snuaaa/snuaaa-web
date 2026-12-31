@@ -371,7 +371,7 @@ export type MemberFilter = {
   generation?: string;
   /** Only members with (true) or without (false) a club number. */
   hasAaaNo?: boolean;
-  /** Text in the name, nickname or login id (not the encrypted mobile). */
+  /** Text in the name, nickname, login id or club number (not the encrypted mobile). */
   text?: string;
 };
 
@@ -404,6 +404,7 @@ function memberConditions(filter: MemberFilter) {
         ilike(user.username, pattern),
         ilike(user.nickname, pattern),
         ilike(user.id, pattern),
+        ilike(user.aaa_no, pattern),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   queryOptions,
   useQuery,
   useMutation,
@@ -48,6 +49,8 @@ export function useUserList(params: UsersSearchType, enabled = true) {
     queryKey: userKeys.list(params),
     queryFn: () => UserService.retrieveUsers(params),
     enabled,
+    // The list stays while the next search or page loads.
+    placeholderData: keepPreviousData,
   });
 }
 

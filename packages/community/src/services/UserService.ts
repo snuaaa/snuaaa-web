@@ -49,13 +49,9 @@ const UserService = {
     return API.delete('userinfo');
   },
 
-  retrieveUsers: function (sortOption?: UsersSearchType) {
-    return API.get<{
-      userInfo: User[];
-      count: number;
-    }>('userinfo/all', {
-      params: sortOption,
-    });
+  /** The members matching the filter, for 임원진 (grade 1–6 but 4). */
+  retrieveUsers: function (params?: UsersSearchType) {
+    return API.get<{ users: User[]; count: number }>('user/list', { params });
   },
 
   /** Grade 1–3 and 현 회장 (5); see `canChangeGrade`. */
